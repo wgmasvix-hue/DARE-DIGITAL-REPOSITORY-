@@ -1,0 +1,38 @@
+name: Refresh African datasets catalogue
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dare/springer-open-books-20261129
+    paths:
+      - scripts/harvest_african_datasets.py
+      - .github/workflows/african-datasets.yml
+  schedule:
+    - cron: "47 2 * * *"
+permissions:
+  contents: write
+concurrency:
+  group: african-datasets-harvest
+  cancel-in-progress: false
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Harvest real dataset records from openAFRICA
+        run: python scripts/harvest_african_datasets.py
+      - name: Commit refreshed catalogue
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/african-datasets.json
+          if git diff --cached --quiet; then
+            echo "No catalogue changes."
+          else
+            git commit -m "Refresh African dataset discovery catalogue"
+            git push
+          fi

@@ -1,0 +1,39 @@
+name: Refresh Springer Open Books catalogue
+# Triggered on feature-branch updates so the first catalogue is populated immediately.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dare/springer-open-books-20261129
+    paths:
+      - scripts/harvest_springer_open_books.py
+      - .github/workflows/springer-open-books.yml
+  schedule:
+    - cron: "23 3 * * 2"
+permissions:
+  contents: write
+concurrency:
+  group: springer-open-books-harvest
+  cancel-in-progress: false
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Harvest OAPEN metadata for Springer Nature imprints
+        run: python scripts/harvest_springer_open_books.py
+      - name: Commit updated catalogue
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/springer-open-books.json
+          if git diff --cached --quiet; then
+            echo "No catalogue changes."
+          else
+            git commit -m "Refresh Springer Nature open books catalogue"
+            git push
+          fi

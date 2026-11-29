@@ -1,0 +1,90 @@
+{
+  "collection": "Springer Nature Open Books",
+  "source": "OAPEN Library public catalogue",
+  "metadata_license": "CC0 1.0",
+  "harvested_at": null,
+  "count": 3,
+  "records": [
+    {
+      "id": "seed-marine-anthropogenic-litter",
+      "title": "Marine Anthropogenic Litter",
+      "authors": [
+        "Melanie Bergmann",
+        "Lars Gutow",
+        "Michael Klages"
+      ],
+      "publisher": [
+        "Springer"
+      ],
+      "date": [
+        "2015"
+      ],
+      "subjects": [
+        "Marine science",
+        "Environmental science"
+      ],
+      "description": "Research on marine litter and its impacts on ocean ecosystems.",
+      "links": [
+        "https://library.oapen.org/rest/search?query=dc.title:%22Marine%20Anthropogenic%20Litter%22"
+      ],
+      "rights": [
+        "Check source record for book licence"
+      ],
+      "source": "OAPEN Library catalogue"
+    },
+    {
+      "id": "seed-freshwater-microplastics",
+      "title": "Freshwater Microplastics: Emerging Environmental Contaminants?",
+      "authors": [
+        "Martin Wagner",
+        "Scott Lambert"
+      ],
+      "publisher": [
+        "Springer"
+      ],
+      "date": [
+        "2018"
+      ],
+      "subjects": [
+        "Freshwater ecology",
+        "Microplastics",
+        "Environmental science"
+      ],
+      "description": "A scholarly volume on microplastics as contaminants in freshwater environments.",
+      "links": [
+        "https://library.oapen.org/rest/search?query=dc.title:%22Freshwater%20Microplastics%22"
+      ],
+      "rights": [
+        "Check source record for book licence"
+      ],
+      "source": "OAPEN Library catalogue"
+    },
+    {
+      "id": "seed-automated-machine-learning",
+      "title": "Automated Machine Learning: Methods, Systems, Challenges",
+      "authors": [
+        "Frank Hutter",
+        "Lars Kotthoff",
+        "Joaquin Vanschoren"
+      ],
+      "publisher": [
+        "Springer"
+      ],
+      "date": [
+        "2019"
+      ],
+      "subjects": [
+        "Machine learning",
+        "Artificial intelligence"
+      ],
+      "description": "Methods and systems for automating machine-learning workflows.",
+      "links": [
+        "https://library.oapen.org/rest/search?query=dc.title:%22Automated%20Machine%20Learning%22"
+      ],
+      "rights": [
+        "Check source record for book licence"
+      ],
+      "source": "OAPEN Library catalogue"
+    }
+  ]
+}
