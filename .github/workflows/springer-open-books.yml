@@ -1,4 +1,5 @@
 name: Refresh Springer Open Books catalogue
+# Triggered on feature-branch updates so the first catalogue is populated immediately.
 on:
   workflow_dispatch:
   push:
