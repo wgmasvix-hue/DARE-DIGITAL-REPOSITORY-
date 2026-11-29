@@ -22,7 +22,7 @@
     main{max-width:1180px;margin:auto;padding:0 5vw}.trust{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:-28px auto 65px;position:relative;z-index:2}.trust div{background:white;border:1px solid var(--line);border-radius:10px;padding:17px;text-align:center;box-shadow:0 8px 22px #142d3b0b;font-size:.9rem;font-weight:650}.trust span{display:block;color:var(--green);font-size:1.25rem;margin-bottom:4px}
     section{margin:0 0 72px}.section-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:23px}.section-head h2{font-size:clamp(1.7rem,3vw,2.35rem);line-height:1.2;margin:5px 0}.section-head p{margin:0;color:var(--muted);max-width:560px}.kicker{color:var(--green);font-size:.76rem;letter-spacing:.15em;text-transform:uppercase;font-weight:800}
     .collections{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}.collection{background:white;border:1px solid var(--line);border-radius:13px;padding:23px;transition:.2s}.collection:hover{transform:translateY(-3px);box-shadow:0 12px 25px #142d3b10}.collection .icon{width:43px;height:43px;border-radius:10px;background:#e8f2ed;color:var(--green);display:grid;place-items:center;font-size:1.35rem}.collection h3{margin:14px 0 6px}.collection p{color:var(--muted);font-size:.92rem;margin:0}
-    .results{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}.result-toolbar{padding:18px 21px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center}.result-toolbar strong{font-size:1rem}.badge{font-size:.75rem;background:#e8f2ed;color:#23694f;border-radius:30px;padding:5px 10px;font-weight:700}.resource{padding:19px 21px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:15px}.resource:last-child{border-bottom:0}.resource h3{font-size:1.02rem;margin:0 0 5px}.resource p{font-size:.87rem;color:var(--muted);margin:0}.meta{font-size:.78rem;color:#657983;margin-top:7px}.resource a{align-self:center;color:var(--green);font-weight:700;text-decoration:none;white-space:nowrap}.empty{padding:25px;color:var(--muted);display:none}
+    .results{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}.result-toolbar{padding:18px 21px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center}.result-toolbar strong{font-size:1rem}.badge{font-size:.75rem;background:#e8f2ed;color:#23694f;border-radius:30px;padding:5px 10px;font-weight:700}.resource{padding:19px 21px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:15px}.resource:last-child{border-bottom:0}.resource h3{font-size:1.02rem;margin:0 0 5px}.resource p{font-size:.87rem;color:var(--muted);margin:0}.meta{font-size:.78rem;color:#657983;margin-top:7px}.resource a{align-self:center;color:var(--green);font-weight:700;text-decoration:none;white-space:nowrap}.empty{padding:25px;color:var(--muted);display:none}.live-results{display:grid;gap:0}.live-result{padding:18px 21px;border-bottom:1px solid var(--line)}.live-result:last-child{border-bottom:0}.live-result h3{font-size:1rem;margin:0 0 6px}.live-result h3 a{color:var(--navy);text-decoration:none}.live-result h3 a:hover{color:var(--green)}.live-result p{margin:0;color:var(--muted);font-size:.88rem}.result-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.result-tags span{font-size:.73rem;background:#eef4f0;color:#35634f;padding:3px 8px;border-radius:20px}.search-status{padding:16px 21px;color:var(--muted);font-size:.9rem}.pager{display:flex;justify-content:center;padding:15px;gap:10px}.pager button{border:1px solid var(--line);background:white;padding:8px 14px;border-radius:7px;cursor:pointer;color:var(--navy)}.pager button:disabled{opacity:.4;cursor:not-allowed}
     .principles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.principle{padding:22px;border-left:3px solid var(--gold);background:#fff;border-radius:0 10px 10px 0}.principle h3{margin:0 0 6px}.principle p{margin:0;color:var(--muted);font-size:.9rem}
     .cta{background:var(--navy);color:white;border-radius:16px;padding:36px;display:flex;justify-content:space-between;align-items:center;gap:25px}.cta h2{margin:0 0 6px;font-size:1.7rem}.cta p{color:#c5d3da;margin:0}.cta a{background:var(--gold);color:#182d3a;text-decoration:none;font-weight:800;padding:12px 18px;border-radius:8px;white-space:nowrap}
     footer{background:#0b2232;color:#d2dfe5;padding:35px 5vw;margin-top:75px}.foot{max-width:1180px;margin:auto;display:flex;justify-content:space-between;gap:25px;flex-wrap:wrap}.foot small{color:#9db0ba}
@@ -101,34 +101,91 @@
     const input=document.getElementById('query');
     const empty=document.getElementById('empty-state');
     const title=document.getElementById('result-title');
-    const results=document.querySelector('.results');
+    const resultBox=document.querySelector('.results');
+    const pageSize=10;
+    let currentQuery='';
+    let currentPage=1;
+    let requestController=null;
+
+    function el(tag,cls,text){
+      const node=document.createElement(tag);
+      if(cls) node.className=cls;
+      if(text!==undefined) node.textContent=text;
+      return node;
+    }
+    function showStatus(message){
+      empty.style.display='block';
+      empty.textContent=message;
+    }
+    function renderWork(work){
+      const card=el('article','live-result');
+      const heading=el('h3');
+      const link=el('a','',work.title||'Untitled scholarly work');
+      link.href=work.doi || work.id;
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      heading.appendChild(link);
+      card.appendChild(heading);
+      const authors=(work.authorships||[]).slice(0,4).map(a=>a.author?.display_name).filter(Boolean);
+      const details=[authors.join(', '),work.publication_year,work.primary_location?.source?.display_name].filter(Boolean);
+      card.appendChild(el('p','',details.join(' · ') || 'Scholarly publication'));
+      if(work.abstract_inverted_index){
+        const words=[];
+        for(const [word,positions] of Object.entries(work.abstract_inverted_index)){
+          for(const position of positions) words[position]=word;
+        }
+        const abstract=words.filter(Boolean).join(' ');
+        if(abstract) card.appendChild(el('p','',abstract.slice(0,420)+(abstract.length>420?'…':'')));
+      }
+      const tags=el('div','result-tags');
+      tags.appendChild(el('span','',work.type||'Research'));
+      if(work.open_access?.is_oa) tags.appendChild(el('span','','Open access'));
+      if(work.language) tags.appendChild(el('span','',work.language.toUpperCase()));
+      if(work.doi) tags.appendChild(el('span','','DOI available'));
+      card.appendChild(tags);
+      return card;
+    }
+    async function runSearch(query,page=1){
+      currentQuery=query;currentPage=page;
+      if(requestController) requestController.abort();
+      requestController=new AbortController();
+      title.textContent='Results for “'+query+'”';
+      showStatus('Searching OpenAlex for scholarly works…');
+      const offset=(page-1)*pageSize;
+      const endpoint='https://api.openalex.org/works?search='+encodeURIComponent(query)+'&per-page='+pageSize+'&page='+page+'&select=id,doi,title,publication_year,type,authorships,primary_location,open_access,language,abstract_inverted_index';
+      try{
+        const response=await fetch(endpoint,{signal:requestController.signal,headers:{Accept:'application/json'}});
+        if(!response.ok) throw new Error('OpenAlex returned HTTP '+response.status);
+        const data=await response.json();
+        empty.innerHTML='';
+        if(!data.results||data.results.length===0){
+          showStatus('No results found. Try a broader topic, author name or title.');
+          return;
+        }
+        const status=el('div','search-status',data.meta.count.toLocaleString()+' records found in OpenAlex · Showing '+(offset+1)+'–'+Math.min(offset+data.results.length,data.meta.count));
+        empty.appendChild(status);
+        const list=el('div','live-results');
+        data.results.forEach(work=>list.appendChild(renderWork(work)));
+        empty.appendChild(list);
+        const pager=el('div','pager');
+        const previous=el('button','','← Previous');
+        previous.disabled=page===1;
+        previous.addEventListener('click',()=>runSearch(query,page-1));
+        const next=el('button','','Next →');
+        next.disabled=offset+data.results.length>=data.meta.count;
+        next.addEventListener('click',()=>runSearch(query,page+1));
+        pager.append(previous,next);empty.appendChild(pager);
+      }catch(error){
+        if(error.name==='AbortError') return;
+        showStatus('We could not reach OpenAlex just now. Please check your connection and try again. ('+error.message+')');
+      }
+    }
     form.addEventListener('submit',event=>{
       event.preventDefault();
       const term=input.value.trim();
       if(!term){input.focus();return;}
-      title.textContent='Search sources for “'+term+'”';
-      empty.style.display='block';
-      empty.innerHTML='';
-      const intro=document.createElement('p');
-      intro.textContent='Choose a trusted discovery source. DARE will add unified, ranked results as its connectors are integrated.';
-      empty.appendChild(intro);
-      const sources=[
-        {name:'OpenAlex — scholarly works',url:'https://openalex.org/works?search='+encodeURIComponent(term),detail:'Research articles, books, authors and institutions'},
-        {name:'OAPEN — open access books',url:'https://library.oapen.org/discover?query='+encodeURIComponent(term),detail:'Peer-reviewed open access books'},
-        {name:'DOAJ — open access journals',url:'https://doaj.org/search/articles/'+encodeURIComponent(term),detail:'Articles from open access journals'}
-      ];
-      const list=document.createElement('div');
-      list.style.cssText='display:grid;gap:10px;margin-top:16px';
-      sources.forEach(source=>{
-        const link=document.createElement('a');
-        link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';
-        link.style.cssText='display:block;padding:14px 16px;border:1px solid #dfe6e2;border-radius:9px;color:#23694f;text-decoration:none;background:#f7faf8';
-        const strong=document.createElement('strong');strong.textContent=source.name;
-        const detail=document.createElement('span');detail.textContent=source.detail;detail.style.cssText='display:block;color:#60717c;font-size:.86rem;margin-top:3px';
-        link.append(strong,detail);list.appendChild(link);
-      });
-      empty.appendChild(list);
       document.getElementById('results-section').scrollIntoView({behavior:'smooth',block:'start'});
+      runSearch(term,1);
     });
   </script>
 </body>
