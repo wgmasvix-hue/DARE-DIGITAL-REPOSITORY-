@@ -151,7 +151,14 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
           const rights=(book.rights||[]).filter(Boolean);
           bottom.append(el('p','catalogue-rights',rights[0]||'Licence: check the original source record'));
           const link=(book.links||[]).find(value=>/^https?:\\/\\//i.test(value))||(doi||'https://library.oapen.org/');
-          const a=el('a','','Open source record ↗');a.href=link;a.target='_blank';a.rel='noopener noreferrer';bottom.append(a);
+          const a=el('a','','Book details ↗');a.href=book.source_record||link;a.target='_blank';a.rel='noopener noreferrer';bottom.append(a);
+          const files=Array.isArray(book.files)?book.files:[];
+          files.forEach(file=>{
+            if(!file.url||!/^https?:\\/\\//i.test(file.url)) return;
+            const fileLink=el('a','',/epub/i.test((file.format||'')+' '+(file.name||''))?'Read / download EPUB ↗':'Read / download PDF ↗');
+            fileLink.href=file.url;fileLink.target='_blank';fileLink.rel='noopener noreferrer';fileLink.style.marginLeft='12px';bottom.append(fileLink);
+          });
+          if(!files.length) bottom.append(el('p','catalogue-rights','Full-text link not supplied by the source record; open the book details to check availability.'));
           card.append(bottom);grid.append(card);
         });
         if(books.length>60) status.textContent+=' · First 60 displayed; refine your filter to narrow results.';
