@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102b3f">
-  <meta name="description" content="DARE Digital Library connects readers and researchers to African and global knowledge across open-access books, journals, theses and institutional repositories.">
+  <meta property="og:title" content="DARE Digital Library | African and Global Knowledge">\n  <meta property="og:description" content="Discover African and global books, research, theses and open knowledge.">\n  <meta property="og:type" content="website">\n  <meta name="description" content="DARE Digital Library connects readers and researchers to African and global knowledge across open-access books, journals, theses and institutional repositories.">
   <title>DARE Digital Library | African and Global Knowledge</title>
   <style>
     :root{--navy:#102b3f;--navy2:#173c52;--gold:#d9a441;--green:#2c8b68;--ink:#172b38;--muted:#60717c;--paper:#f5f7f5;--white:#fff;--line:#dfe6e2}
@@ -101,14 +101,33 @@
     const input=document.getElementById('query');
     const empty=document.getElementById('empty-state');
     const title=document.getElementById('result-title');
+    const results=document.querySelector('.results');
     form.addEventListener('submit',event=>{
       event.preventDefault();
       const term=input.value.trim();
-      title.textContent=term ? 'Search prepared: “'+term+'”' : 'Enter a search term to begin';
+      if(!term){input.focus();return;}
+      title.textContent='Search sources for “'+term+'”';
       empty.style.display='block';
-      empty.textContent=term
-        ? 'Your search for “'+term+'” has been captured in the discovery interface. Live results will appear here once the scholarly source connectors are enabled.'
-        : 'Enter a topic, author or title above to begin.';
+      empty.innerHTML='';
+      const intro=document.createElement('p');
+      intro.textContent='Choose a trusted discovery source. DARE will add unified, ranked results as its connectors are integrated.';
+      empty.appendChild(intro);
+      const sources=[
+        {name:'OpenAlex — scholarly works',url:'https://openalex.org/works?search='+encodeURIComponent(term),detail:'Research articles, books, authors and institutions'},
+        {name:'OAPEN — open access books',url:'https://library.oapen.org/discover?query='+encodeURIComponent(term),detail:'Peer-reviewed open access books'},
+        {name:'DOAJ — open access journals',url:'https://doaj.org/search/articles/'+encodeURIComponent(term),detail:'Articles from open access journals'}
+      ];
+      const list=document.createElement('div');
+      list.style.cssText='display:grid;gap:10px;margin-top:16px';
+      sources.forEach(source=>{
+        const link=document.createElement('a');
+        link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';
+        link.style.cssText='display:block;padding:14px 16px;border:1px solid #dfe6e2;border-radius:9px;color:#23694f;text-decoration:none;background:#f7faf8';
+        const strong=document.createElement('strong');strong.textContent=source.name;
+        const detail=document.createElement('span');detail.textContent=source.detail;detail.style.cssText='display:block;color:#60717c;font-size:.86rem;margin-top:3px';
+        link.append(strong,detail);list.appendChild(link);
+      });
+      empty.appendChild(list);
       document.getElementById('results-section').scrollIntoView({behavior:'smooth',block:'start'});
     });
   </script>
