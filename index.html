@@ -80,37 +80,49 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
       if(requestController) requestController.abort();
       requestController=new AbortController();
       title.textContent='Results for “'+query+'”';
-      showStatus('Searching OpenAlex for scholarly works…');
-      const offset=(page-1)*pageSize;
-      const endpoint='https://api.openalex.org/works?search='+encodeURIComponent(query)+'&per-page='+pageSize+'&page='+page+'&select=id,doi,title,publication_year,type,authorships,primary_location,open_access,language,abstract_inverted_index';
+      showStatus('Searching DARE connected repositories…');
       try{
-        const response=await fetch(endpoint,{signal:requestController.signal,headers:{Accept:'application/json'}});
-        if(!response.ok) throw new Error('OpenAlex returned HTTP '+response.status);
+        const response=await fetch('/api/repository-search?q='+encodeURIComponent(query),{
+          signal:requestController.signal,
+          headers:{Accept:'application/json'},
+          cache:'no-store'
+        });
         const data=await response.json();
-        empty.innerHTML='';
-        if(!data.results||data.results.length===0){
-          showStatus('No results found. Try a broader topic, author name or title.');
+        if(!response.ok) throw new Error(data.error||'Search service returned HTTP '+response.status);
+        empty.replaceChildren();
+        const providers=el('div','result-tags');
+        (data.providers||[]).forEach(source=>{
+          providers.append(el('span','',source.name+': '+(source.status==='ok'?'connected ('+(source.returned||0)+')':'unavailable')));
+        });
+        empty.append(providers);
+        if(!Array.isArray(data.results)||data.results.length===0){
+          empty.append(el('p','search-status','No live records were found. Try a broader topic or different keywords.'));
           return;
         }
-        const status=el('div','search-status',data.meta.count.toLocaleString()+' records found in OpenAlex · Showing '+(offset+1)+'–'+Math.min(offset+data.results.length,data.meta.count));
-        empty.appendChild(status);
+        const status=el('div','search-status',data.count+' live records found across connected sources.');
+        empty.append(status);
         const list=el('div','live-results');
-        data.results.forEach(work=>list.appendChild(renderWork(work)));
-        empty.appendChild(list);
-        const pager=el('div','pager');
-        const previous=el('button','','← Previous');
-        previous.disabled=page===1;
-        previous.addEventListener('click',()=>runSearch(query,page-1));
-        const next=el('button','','Next →');
-        next.disabled=offset+data.results.length>=data.meta.count;
-        next.addEventListener('click',()=>runSearch(query,page+1));
-        pager.append(previous,next);empty.appendChild(pager);
+        data.results.forEach(item=>{
+          const card=el('article','live-result');
+          const heading=el('h3');
+          const link=el('a','',item.title||'Untitled research record');
+          link.href=item.url||item.sourceUrl||'#';
+          link.target='_blank';link.rel='noopener noreferrer';
+          heading.append(link);card.append(heading);
+          const meta=[(item.authors||[]).slice(0,4).join(', '),item.year,item.type,item.source].filter(Boolean);
+          card.append(el('p','',meta.join(' · ')));
+          if(item.description)card.append(el('p','',item.description));
+          if(item.doi)card.append(el('p','catalogue-id','DOI: '+item.doi));
+          if(item.licence)card.append(el('p','catalogue-rights','Licence: '+item.licence));
+          list.append(card);
+        });
+        empty.append(list);
+        if(data.notice)empty.append(el('p','source-note',data.notice));
       }catch(error){
         if(error.name==='AbortError') return;
-        showStatus('We could not reach OpenAlex just now. Please check your connection and try again. ('+error.message+')');
+        showStatus('DARE search could not complete: '+error.message+'. Please try again.');
       }
     }
-
     async function searchAfricanDatasets(query){
       const target=document.getElementById('dataset-live-results');
       const status=document.getElementById('dataset-live-status');
