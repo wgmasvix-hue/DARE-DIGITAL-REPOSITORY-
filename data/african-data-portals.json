@@ -1,0 +1,141 @@
+{
+  "collection": "DARE African Data Commons",
+  "description": "A curated discovery directory of African open-data portals and research data catalogues. DARE links users to authoritative source records; it does not claim ownership of datasets or their licences.",
+  "updated_at": "2026-11-29",
+  "sources": [
+    {
+      "id": "openafrica",
+      "name": "openAFRICA",
+      "type": "Pan-African open-data catalogue",
+      "region": "Africa-wide",
+      "country": "Multi-country",
+      "topics": [
+        "Agriculture",
+        "Climate",
+        "Health",
+        "Economics",
+        "Environment",
+        "Demographics",
+        "Governance"
+      ],
+      "description": "A CKAN-based catalogue with thousands of African datasets, including downloadable files in formats such as CSV and XLSX where supplied by publishers.",
+      "url": "https://www.open.africa/en_GB/dataset",
+      "api": "https://www.open.africa/api/3/action/package_search",
+      "access": "Public catalogue; individual resources may have conditions",
+      "licence": "Check each dataset record"
+    },
+    {
+      "id": "afdb-aih",
+      "name": "Africa Information Highway",
+      "type": "Official statistics network",
+      "region": "Africa-wide",
+      "country": "African countries and regional organisations",
+      "topics": [
+        "Official statistics",
+        "Economics",
+        "SDGs",
+        "Demographics",
+        "Development"
+      ],
+      "description": "African Development Bank network linking national and regional open-data platforms to improve access to official statistics.",
+      "url": "https://www.afdb.org/en/knowledge/statistics/africa-information-highway-aih",
+      "api": "https://africadata.org/projects/",
+      "access": "Public statistical portals",
+      "licence": "Check the country or portal dataset terms"
+    },
+    {
+      "id": "datafirst",
+      "name": "DataFirst — University of Cape Town",
+      "type": "Research data repository",
+      "region": "Southern Africa and continent-wide research",
+      "country": "South Africa / multi-country",
+      "topics": [
+        "Microdata",
+        "Household surveys",
+        "Economics",
+        "Social sciences",
+        "Development"
+      ],
+      "description": "Research data service providing access to curated African microdata and supporting data use, research and training.",
+      "url": "https://datafirst.uct.ac.za/",
+      "access": "Dataset-level access; some data may require registration",
+      "licence": "Check each dataset's access and reuse terms"
+    },
+    {
+      "id": "elwazi",
+      "name": "eLwazi Data Catalog",
+      "type": "African research data catalogue",
+      "region": "Africa-wide",
+      "country": "Multi-country",
+      "topics": [
+        "Health",
+        "Genomics",
+        "Demographic health",
+        "Geospatial",
+        "Pathogens"
+      ],
+      "description": "Findable metadata for health, genomics, demographic, geospatial and pathogen datasets from African research projects and partner organisations.",
+      "url": "https://catalog.elwazi.org/",
+      "access": "Catalogue discovery; access varies by dataset",
+      "licence": "Check each dataset record and access policy"
+    },
+    {
+      "id": "open-data-africa",
+      "name": "Open Data Africa",
+      "type": "Curated AI-ready dataset catalogue",
+      "region": "Africa-wide",
+      "country": "Multi-country",
+      "topics": [
+        "Agriculture",
+        "Climate",
+        "Education",
+        "Energy",
+        "Environment",
+        "Health",
+        "Language",
+        "AI"
+      ],
+      "description": "A catalogue of datasets across African sectors, including language and AI resources, with source and access details.",
+      "url": "https://open-data-africa.github.io/datasets.html",
+      "access": "Links to original dataset sources",
+      "licence": "Check the original dataset licence"
+    },
+    {
+      "id": "africadata",
+      "name": "Datum Africa Datasets",
+      "type": "African open-data platform",
+      "region": "Africa-wide",
+      "country": "40+ countries represented",
+      "topics": [
+        "Technology",
+        "Economics",
+        "Health",
+        "Legal",
+        "Energy",
+        "Demographics",
+        "Infrastructure"
+      ],
+      "description": "African-focused dataset discovery platform spanning economic, health, energy, demographic and infrastructure topics.",
+      "url": "https://datum.africa/",
+      "access": "Browse dataset records on source platform",
+      "licence": "Check each dataset record"
+    },
+    {
+      "id": "zenodo-african-repositories",
+      "name": "African Digital Research Repositories — Mapping the Landscape",
+      "type": "Research dataset",
+      "region": "Africa-wide",
+      "country": "Multiple African countries",
+      "topics": [
+        "Research infrastructure",
+        "Universities",
+        "Repositories",
+        "Scholarly communication"
+      ],
+      "description": "A downloadable dataset mapping African digital research repositories, archived on Zenodo. The dataset record states CC0 for the dataset; verify the current version and record before reuse.",
+      "url": "https://zenodo.org/records/6464926",
+      "access": "Open downloadable dataset",
+      "licence": "CC0 stated for dataset; see Zenodo record"
+    }
+  ]
+}
