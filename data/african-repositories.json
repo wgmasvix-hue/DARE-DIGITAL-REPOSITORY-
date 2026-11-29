@@ -1,0 +1,208 @@
+{
+  "collection": "DARE African Research Repository Directory",
+  "updated_at": "2026-11-29",
+  "description": "A verified discovery directory of African institutional and subject repositories. Links open source catalogues; records are not copied into DARE unless a source-specific harvesting integration is separately validated.",
+  "sources": [
+    {
+      "id": "opar",
+      "name": "Open Pan-African Repository (OPAR)",
+      "country": "Pan-African",
+      "region": "Africa-wide",
+      "type": "Aggregated scholarly repository",
+      "topics": [
+        "Research",
+        "Articles",
+        "Theses",
+        "Reports",
+        "Datasets"
+      ],
+      "url": "https://opar.ubuntunet.net/",
+      "discovery": "Browse and search OPAR",
+      "integration": "Source-linked discovery",
+      "note": "Pan-African gateway connecting participating universities and research institutions; preserves links to originating repositories."
+    },
+    {
+      "id": "aau",
+      "name": "Association of African Universities Repository",
+      "country": "Pan-African",
+      "region": "Africa-wide",
+      "type": "Institutional and regional repository",
+      "topics": [
+        "African universities",
+        "Research",
+        "Theses",
+        "ACE scholarship"
+      ],
+      "url": "https://datad.aau.org/",
+      "discovery": "Browse DSpace repository",
+      "integration": "Source-linked discovery",
+      "note": "Repository of the Association of African Universities, including Africa Centres of Excellence scholarly outputs."
+    },
+    {
+      "id": "africarxiv",
+      "name": "AfricArXiv",
+      "country": "Pan-African",
+      "region": "Africa-wide",
+      "type": "Open scholarly preprint repository",
+      "topics": [
+        "Preprints",
+        "Research articles",
+        "Methods",
+        "Datasets"
+      ],
+      "url": "https://africarxiv.org/",
+      "discovery": "Browse African research",
+      "integration": "Source-linked discovery",
+      "note": "Community-led archive for African research; content is hosted across partner platforms."
+    },
+    {
+      "id": "uz",
+      "name": "University of Zimbabwe Institutional Repository",
+      "country": "Zimbabwe",
+      "region": "Southern Africa",
+      "type": "University repository",
+      "topics": [
+        "Theses",
+        "Dissertations",
+        "Research",
+        "Publications"
+      ],
+      "url": "https://ir.uz.ac.zw/",
+      "discovery": "Open repository",
+      "integration": "Source link; endpoint verification pending",
+      "note": "University research and scholarly output. Confirm current catalogue endpoint and item-level access."
+    },
+    {
+      "id": "nust",
+      "name": "NUST NuSpace Institutional Repository",
+      "country": "Zimbabwe",
+      "region": "Southern Africa",
+      "type": "University repository",
+      "topics": [
+        "Theses",
+        "Dissertations",
+        "Research",
+        "Engineering"
+      ],
+      "url": "https://repository.nust.ac.zw/",
+      "discovery": "Open repository",
+      "integration": "Source link; endpoint verification pending",
+      "note": "National University of Science and Technology repository; verify current source URL and access."
+    },
+    {
+      "id": "msu",
+      "name": "Midlands State University Repository",
+      "country": "Zimbabwe",
+      "region": "Southern Africa",
+      "type": "University repository",
+      "topics": [
+        "Research",
+        "Theses",
+        "Dissertations"
+      ],
+      "url": "https://cris.library.msu.ac.zw/",
+      "discovery": "Open repository",
+      "integration": "Source link; endpoint verification pending",
+      "note": "Institutional research repository listed in African repository directories."
+    },
+    {
+      "id": "cut",
+      "name": "Chinhoyi University of Technology Institutional Repository",
+      "country": "Zimbabwe",
+      "region": "Southern Africa",
+      "type": "University repository",
+      "topics": [
+        "Research",
+        "Technology",
+        "Agriculture",
+        "Theses"
+      ],
+      "url": "https://ir.cut.ac.zw/",
+      "discovery": "Open repository",
+      "integration": "Source link; endpoint verification pending",
+      "note": "Institutional repository listed in African repository directories."
+    },
+    {
+      "id": "uon",
+      "name": "University of Nairobi Digital Repository",
+      "country": "Kenya",
+      "region": "East Africa",
+      "type": "University repository",
+      "topics": [
+        "Research",
+        "Theses",
+        "Dissertations",
+        "Publications"
+      ],
+      "url": "http://erepository.uonbi.ac.ke/",
+      "discovery": "Open repository",
+      "integration": "Source-linked discovery",
+      "note": "University of Nairobi institutional research repository."
+    },
+    {
+      "id": "openuct",
+      "name": "OpenUCT — University of Cape Town",
+      "country": "South Africa",
+      "region": "Southern Africa",
+      "type": "University open access repository",
+      "topics": [
+        "Research",
+        "Theses",
+        "Open access"
+      ],
+      "url": "https://open.uct.ac.za/",
+      "discovery": "Open repository",
+      "integration": "Source-linked discovery",
+      "note": "Open access scholarly repository at the University of Cape Town."
+    },
+    {
+      "id": "sun",
+      "name": "SUNScholar — Stellenbosch University",
+      "country": "South Africa",
+      "region": "Southern Africa",
+      "type": "University repository",
+      "topics": [
+        "Research",
+        "Theses",
+        "Dissertations"
+      ],
+      "url": "https://scholar.sun.ac.za/",
+      "discovery": "Open repository",
+      "integration": "Source-linked discovery",
+      "note": "Institutional repository and electronic theses."
+    },
+    {
+      "id": "unisair",
+      "name": "Unisa Institutional Repository (UnisaIR)",
+      "country": "South Africa",
+      "region": "Southern Africa",
+      "type": "University repository",
+      "topics": [
+        "Research",
+        "Theses",
+        "Books",
+        "Conference papers"
+      ],
+      "url": "https://uir.unisa.ac.za/",
+      "discovery": "Open repository",
+      "integration": "Source-linked discovery",
+      "note": "Open archive of scholarly and intellectual outputs from the University of South Africa."
+    },
+    {
+      "id": "zambia",
+      "name": "University of Zambia Repository",
+      "country": "Zambia",
+      "region": "Southern Africa",
+      "type": "University repository",
+      "topics": [
+        "Research",
+        "Theses",
+        "Dissertations"
+      ],
+      "url": "https://dspace.unza.zm/",
+      "discovery": "Open repository",
+      "integration": "Source link; endpoint verification pending",
+      "note": "Institutional repository listed in African repository directories."
+    }
+  ]
+}
