@@ -115,44 +115,74 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
       const target=document.getElementById('dataset-live-results');
       const status=document.getElementById('dataset-live-status');
       target.replaceChildren();
-      status.textContent='Searching openAFRICA…';
-      const endpoint='https://www.open.africa/api/3/action/package_search?q='+encodeURIComponent(query)+'&rows=12';
+      status.textContent='Searching the live openAFRICA catalogue…';
+      const endpoint='https://www.open.africa/en_GB/api/action/package_search?q='+encodeURIComponent(query)+'&rows=12&start=0';
       try{
         const response=await fetch(endpoint,{headers:{Accept:'application/json'}});
         if(!response.ok) throw new Error('Catalogue returned HTTP '+response.status);
         const payload=await response.json();
-        if(!payload.success) throw new Error('The catalogue did not return a successful search response.');
+        if(payload.success!==true) throw new Error('The catalogue did not return a successful search response.');
         const data=payload.result||{};
         const records=Array.isArray(data.results)?data.results:[];
-        status.textContent=(data.count||records.length).toLocaleString()+' matching dataset records in openAFRICA · Showing '+records.length;
+        status.textContent=(Number(data.count)||records.length).toLocaleString()+' matching live dataset records · Showing '+records.length+' · Source: openAFRICA';
         if(!records.length){target.append(el('p','search-status','No matching datasets found. Try a broader phrase.'));return;}
         records.forEach(item=>{
           const card=el('article','live-result');
           const heading=el('h3');
+          const recordUrl=item.url||('https://www.open.africa/en_GB/dataset/'+encodeURIComponent(item.name||''));
           const link=el('a','',item.title||item.name||'Untitled dataset');
-          link.href=item.url||('https://www.open.africa/en_GB/dataset/'+encodeURIComponent(item.name||''));
-          link.target='_blank';link.rel='noopener noreferrer';heading.append(link);card.append(heading);
-          if(item.notes) card.append(el('p','',String(item.notes).replace(/<[^>]*>/g,' ').slice(0,420)));
-          const org=item.organization?.title||item.organization?.name||'Publisher not specified';
-          const license=item.license_title||'Licence not specified — check source record';
-          card.append(el('p','',org+' · Updated '+(item.metadata_modified||item.metadata_created||'date not supplied')));
-          card.append(el('p','catalogue-rights','Licence: '+license));
-          const formats=[...new Set((item.resources||[]).map(resource=>(resource.format||'').toUpperCase()).filter(Boolean))].slice(0,8);
+          link.href=recordUrl;link.target='_blank';link.rel='noopener noreferrer';
+          heading.append(link);card.append(heading);
+          if(item.notes) card.append(el('p','',String(item.notes).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim().slice(0,520)));
+          const org=item.organization?.title||'Publisher not specified';
+          const updated=item.metadata_modified||item.metadata_created||'Date not supplied';
+          card.append(el('p','',org+' · Updated '+updated));
+          const licence=item.license_title||'Not specified — check source record';
+          card.append(el('p','catalogue-rights','Licence: '+licence));
+          const resources=Array.isArray(item.resources)?item.resources:[];
+          const formats=[...new Set(resources.map(resource=>(resource.format||'').toUpperCase()).filter(Boolean))].slice(0,10);
           const tags=el('div','result-tags');
           formats.forEach(format=>tags.append(el('span','',format)));
-          if(item.num_resources!==undefined) tags.append(el('span','',item.num_resources+' resources'));
+          tags.append(el('span','',resources.length+' resources'));
+          (item.tags||[]).slice(0,4).forEach(tag=>tags.append(el('span','',tag.display_name||tag.name||'')));
           card.append(tags);
-          const action=el('a','','Open dataset record ↗');
-          action.href=item.url||('https://www.open.africa/en_GB/dataset/'+encodeURIComponent(item.name||''));
-          action.target='_blank';action.rel='noopener noreferrer';card.append(action);
-          target.append(card);
+          const details=el('details');
+          const summary=el('summary','','Inspect dataset files & metadata');
+          summary.style.cssText='cursor:pointer;color:var(--gold);font-size:.82rem;font-weight:750;margin-top:12px';
+          details.append(summary);
+          const metadata=el('div','');
+          metadata.style.cssText='padding:10px 0 2px';
+          metadata.append(el('p','catalogue-id','Dataset ID: '+(item.id||item.name||'Not supplied')));
+          if(item.author) metadata.append(el('p','catalogue-id','Author: '+item.author));
+          if(item.maintainer) metadata.append(el('p','catalogue-id','Maintainer: '+item.maintainer));
+          if(item.license_url) metadata.append(el('p','catalogue-id','Licence details: '+item.license_url));
+          if(resources.length){
+            metadata.append(el('p','catalogue-id','Available source resources:'));
+            resources.slice(0,15).forEach(resource=>{
+              const row=el('p','catalogue-id');
+              const resourceLink=el('a','',resource.name||resource.description||'Open resource');
+              resourceLink.href=resource.url||recordUrl;resourceLink.target='_blank';resourceLink.rel='noopener noreferrer';
+              resourceLink.style.color='var(--gold)';
+              row.append(resourceLink);
+              const info=[resource.format,resource.size?String(resource.size)+' bytes':''].filter(Boolean).join(' · ');
+              if(info) row.append(document.createTextNode(' · '+info));
+              metadata.append(row);
+            });
+          }else metadata.append(el('p','catalogue-id','No downloadable resources are listed in this search response. Open the source record for current access details.'));
+          metadata.append(el('p','catalogue-rights','Provenance: openAFRICA CKAN catalogue. Verify the dataset licence, access restrictions and reuse terms with the publisher.'));
+          details.append(metadata);card.append(details);
+          const action=el('a','tile-link','Open original dataset record ↗');
+          action.href=recordUrl;action.target='_blank';action.rel='noopener noreferrer';
+          action.style.cssText='display:inline-block;margin-top:12px;color:var(--gold);font-weight:800;font-size:.82rem';
+          card.append(action);target.append(card);
         });
       }catch(error){
-        status.textContent='Live catalogue search is temporarily unavailable in this browser. You can still search directly on openAFRICA.';
-        const link=el('a','','Open the same search on openAFRICA ↗');
+        status.textContent='The live catalogue could not be reached from this browser right now. No sample results are being shown.';
+        const link=el('a','','Search this query directly on openAFRICA ↗');
         link.href='https://www.open.africa/en_GB/dataset/?q='+encodeURIComponent(query);
         link.target='_blank';link.rel='noopener noreferrer';link.style.cssText='display:inline-block;margin:12px 18px;color:var(--gold);font-weight:800';
         target.append(link);
+        console.error('DARE dataset discovery error:',error);
       }
     }
     document.getElementById('dataset-search').addEventListener('submit',event=>{
