@@ -1,13 +1,23 @@
 name: Refresh Springer Open Books catalogue
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - dare/springer-open-books-20261129
+    paths:
+      - scripts/harvest_springer_open_books.py
+      - .github/workflows/springer-open-books.yml
   schedule:
     - cron: "23 3 * * 2"
 permissions:
   contents: write
+concurrency:
+  group: springer-open-books-harvest
+  cancel-in-progress: false
 jobs:
   harvest:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
