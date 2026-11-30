@@ -264,6 +264,37 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
           const response=await fetch('/api/repository-search?q='+encodeURIComponent(query),{headers:{Accept:'application/json'}});
           const payload=await response.json();
           if(!response.ok)throw new Error(payload.error||'Search request failed');
+
+          // Add federated DSpace 7+ repositories to the same discovery results.
+          // DSpace endpoints are configured server-side; the browser cannot supply arbitrary URLs.
+          try{
+            const dspaceResponse=await fetch('/api/dspace-search?q='+encodeURIComponent(query),{headers:{Accept:'application/json'}});
+            const dspacePayload=await dspaceResponse.json();
+            if(dspaceResponse.ok){
+              const dspaceResults=(dspacePayload.results||[]).map(item=>({
+                ...item,
+                year:item.date||'',
+                source:item.institution||item.repository||'Institutional DSpace repository',
+                licence:item.rights||'Check original repository record'
+              }));
+              payload.results=[...(payload.results||[]),...dspaceResults];
+              payload.count=payload.results.length;
+              payload.providers=[...(payload.providers||[]),...(dspacePayload.repositories||[]).map(source=>({
+                id:'dspace-'+source.id,
+                name:source.name+' (DSpace)',
+                status:source.status,
+                returned:source.count||0,
+                error:source.error
+              }))];
+              if(!(dspacePayload.repositories||[]).length && dspacePayload.message){
+                payload.providers.push({id:'dspace-registry',name:'Institutional DSpace',status:'not-configured',returned:0,error:dspacePayload.message});
+              }
+            }else{
+              payload.providers.push({id:'dspace-bridge',name:'Institutional DSpace',status:'unavailable',returned:0,error:dspacePayload.error||'DSpace bridge unavailable'});
+            }
+          }catch(dspaceError){
+            payload.providers.push({id:'dspace-bridge',name:'Institutional DSpace',status:'unavailable',returned:0,error:dspaceError.message});
+          }
           payload.providers.forEach(source=>{
             const badge=el('span','',source.name+': '+(source.status==='ok'?'connected ('+source.returned+')':'unavailable'));
             if(source.status!=='ok')badge.title=source.error||'Source unavailable';
