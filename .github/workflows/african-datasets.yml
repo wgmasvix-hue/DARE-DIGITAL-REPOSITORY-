@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - dare/springer-open-books-20261129
+      - dare/springer-open-books-20261129\n      - dare/discovery-harvest-20261130
     paths:
       - scripts/harvest_african_datasets.py
       - .github/workflows/african-datasets.yml
