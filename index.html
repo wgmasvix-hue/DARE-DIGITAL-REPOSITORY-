@@ -126,37 +126,43 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
       }
     }
     // Register the homepage search before loading any secondary catalogues.
-    form.addEventListener('submit',event=>{
-      event.preventDefault();
-      const term=input.value.trim();
-      if(term.length<2){showStatus('Enter at least two characters to search DARE.');input.focus();return;}
-      document.getElementById('results-section').scrollIntoView({behavior:'smooth',block:'start'});
-      runSearch(term,1);
-    });
+    if(form && input){
+      form.addEventListener('submit',event=>{
+        event.preventDefault();
+        const term=input.value.trim();
+        if(term.length<2){showStatus('Enter at least two characters to search DARE.');input.focus();return;}
+        document.getElementById('results-section')?.scrollIntoView({behavior:'smooth',block:'start'});
+        runSearch(term,1);
+      });
+      form.querySelector('button[type="submit"]')?.addEventListener('click',event=>{
+        // Native form submission remains the single search path.
+      });
+    } else {
+      console.error('DARE search form or query input is missing from the page.');
+    }
 
 
     // Collection cards are working discovery shortcuts, not decorative tabs.
     // Each one starts a live search for the selected resource type.
     document.querySelectorAll('#collections .tile').forEach(tile=>{
+      const heading=tile.querySelector('h3');
+      const label=(heading?.textContent||'').trim();
+      const searches={
+        'Books & eBooks':'books',
+        'Research & journals':'research',
+        'Theses & dissertations':'thesis',
+        'African scholarship':'African research',
+        'University repositories':'African university',
+        'Reports & datasets':'dataset'
+      };
+      const query=searches[label]||label;
       tile.addEventListener('click',event=>{
         event.preventDefault();
-        const heading=tile.querySelector('h3');
-        const label=(heading?.textContent||'').trim();
-        const searches={
-          'Books & eBooks':'books',
-          'Research & journals':'research articles',
-          'Theses & dissertations':'theses dissertations',
-          'African scholarship':'African research',
-          'University repositories':'African university repositories',
-          'Reports & datasets':'African reports datasets'
-        };
-        const query=searches[label]||label;
-        input.value=query;
-        document.getElementById('results-section').scrollIntoView({behavior:'smooth',block:'start'});
+        if(input) input.value=query;
+        document.getElementById('results-section')?.scrollIntoView({behavior:'smooth',block:'start'});
         runSearch(query,1);
       });
-      tile.setAttribute('role','button');
-      tile.setAttribute('aria-label','Open '+(tile.querySelector('h3')?.textContent||'')+' resources');
+      tile.setAttribute('aria-label','Open '+label+' resources');
     });
 
     async function searchAfricanDatasets(query){
