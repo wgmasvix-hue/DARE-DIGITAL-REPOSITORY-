@@ -14,10 +14,20 @@ async function json(url) {
   if (!response.ok) throw new Error("HTTP " + response.status);
   return response.json();
 }
+function abstractFromIndex(index) {
+  if (!index || typeof index !== "object") return "";
+  const words = [];
+  for (const [word, positions] of Object.entries(index)) {
+    for (const position of Array.isArray(positions) ? positions : []) {
+      if (Number.isInteger(position) && position >= 0) words[position] = word;
+    }
+  }
+  return words.filter(Boolean).join(" ");
+}
 function openAlexRecords(payload) {
   return (payload?.results || []).map(work => ({
     title: clean(work.title) || "Untitled scholarly work",
-    description: clean(work.abstract || "").slice(0, 700),
+    description: clean(work.abstract || abstractFromIndex(work.abstract_inverted_index)).slice(0, 700),
     authors: (work.authorships || []).slice(0, 5).map(a => a.author?.display_name).filter(Boolean),
     year: work.publication_year || "",
     doi: work.doi || "",
