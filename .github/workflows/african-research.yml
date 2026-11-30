@@ -1,0 +1,42 @@
+name: Harvest African scholarly discovery metadata
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dare/discovery-harvest-20261130
+    paths:
+      - scripts/harvest_african_research.py
+      - .github/workflows/african-research.yml
+  schedule:
+    - cron: "19 3 * * 1"
+permissions:
+  contents: write
+concurrency:
+  group: african-research-harvest
+  cancel-in-progress: false
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Harvest OpenAlex scholarly metadata
+        run: python scripts/harvest_african_research.py
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+      - name: Validate JSON catalogue
+        run: python -m json.tool data/african-research.json > /dev/null
+      - name: Commit refreshed discovery index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/african-research.json
+          if git diff --cached --quiet; then
+            echo "No catalogue changes."
+          else
+            git commit -m "Harvest African scholarly discovery metadata"
+            git push
+          fi
