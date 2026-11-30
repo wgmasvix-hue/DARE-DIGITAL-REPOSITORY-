@@ -21,7 +21,7 @@ async function getJson(url) {
 }
 async function worldBankFallback(query) {
   const q = query.toLowerCase();
-  const country = /zimbabwe|\bzwe\b/.test(q) ? "ZWE" : "SSF;MEA";
+  const country = /zimbabwe|\bzwe\b/.test(q) ? "ZWE" : "SSF";
   let selected = INDICATORS.filter(item => (item[1] + " " + item[2] + " " + item[0]).toLowerCase().includes(q));
   if (!selected.length) {
     const topicRules = [
@@ -37,11 +37,11 @@ async function worldBankFallback(query) {
     selected = match ? INDICATORS.filter(item => match[1].includes(item[0])) : INDICATORS;
   }
   const records = await Promise.allSettled(selected.map(async indicator => {
-    const url = "https://api.worldbank.org/v2/country/" + country + "/indicator/" + indicator[0] + "?format=json&mrnev=1&per_page=2";
+    const url = "https://api.worldbank.org/v2/country/" + country + "/indicator/" + indicator[0] + "?format=json&mrnev=1&per_page=1";
     const payload = await getJson(url);
     const observation = Array.isArray(payload?.[1]) ? payload[1][0] : null;
     const value = observation?.value;
-    const countryName = observation?.country?.value || (country === "SSF;MEA" ? "Sub-Saharan Africa / Middle East & North Africa" : "Zimbabwe");
+    const countryName = observation?.country?.value || (country === "SSF" ? "Sub-Saharan Africa" : "Zimbabwe");
     const title = indicator[1] + " — " + countryName;
     const download = "https://api.worldbank.org/v2/country/" + country + "/indicator/" + indicator[0] + "?format=json&downloadformat=csv";
     return {
