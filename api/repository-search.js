@@ -130,7 +130,7 @@ export default async function handler(req, res) {
   if (query.length < 2) return res.status(400).json({ error: "Enter at least two characters." });
   const q = encodeURIComponent(query);
   const requests = [
-    json("https://api.openalex.org/works?search=" + q + "&per_page=10&sort=relevance_score:desc&select=id,doi,title,publication_year,type,authorships,primary_location,open_access,cited_by_count").then(openAlexRecords),
+    json("https://api.openalex.org/works?search=" + q + "&per_page=10&sort=relevance_score:desc&select=id,doi,title,publication_year,type,authorships,primary_location,open_access,cited_by_count,abstract_inverted_index").then(openAlexRecords),
     json(SOURCES[1].base + "/api/discover/search/objects?dsoType=item&query=" + q + "&size=8&page=0").then(dspaceRecords),
     json(SOURCES[2].base + "?q=" + q + "&page=1&size=8").then(zenodoRecords),
     json(SOURCES[3].base + "?query=" + q + "&page%5Bsize%5D=8").then(dataciteRecords),
