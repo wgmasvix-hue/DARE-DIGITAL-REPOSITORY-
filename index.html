@@ -113,7 +113,7 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
           card.append(el('p','',meta.join(' · ')));
           if(item.description)card.append(el('p','',item.description));
           if(item.doi)card.append(el('p','catalogue-id','DOI: '+item.doi));
-          if(item.licence)card.append(el('p','catalogue-rights','Licence: '+item.licence));
+          if(item.licence)card.append(el('p','catalogue-rights','Licence: '+item.licence));\n          if(item.openAccess)card.append(el('span','badge','Open access record'));\n          if(item.citations)card.append(el('p','catalogue-id',item.citations.toLocaleString()+' citations indexed by OpenAlex'));
           list.append(card);
         });
         empty.append(list);
@@ -145,7 +145,7 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
         if(payload.success!==true) throw new Error('The catalogue did not return a successful search response.');
         const data=payload.result||{};
         const records=Array.isArray(data.results)?data.results:[];
-        status.textContent=(Number(data.count)||records.length).toLocaleString()+' matching live dataset records · Showing '+records.length+' · Source: openAFRICA';
+        status.textContent=(Number(data.count)||records.length).toLocaleString()+' matching live dataset records · Showing '+records.length+' · Source: '+(payload.source||'openAFRICA');
         if(!records.length){target.append(el('p','search-status','No matching datasets found. Try a broader phrase.'));return;}
         records.forEach(item=>{
           const card=el('article','live-result');
