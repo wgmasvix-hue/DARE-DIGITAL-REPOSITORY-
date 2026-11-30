@@ -8,7 +8,7 @@ const SOURCES = [
   { id: "crossref", name: "Crossref", url: "https://www.crossref.org", base: "https://api.crossref.org/works", kind: "Scholarly DOI metadata" }
 ];
 const headers = { Accept: "application/json", "User-Agent": "DARE-Digital-Library/1.1 (metadata discovery; https://library.dare.co.zw)" };
-const clean = value => typeof value === "string" ? value.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim() : "";
+const clean = value => typeof value === "string" ? value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : "";
 async function json(url) {
   const response = await fetch(url, { headers, signal: AbortSignal.timeout(9000) });
   if (!response.ok) throw new Error("HTTP " + response.status);
@@ -114,7 +114,7 @@ function crossrefRecords(payload) {
 function deduplicate(records) {
   const seen = new Set();
   return records.filter(record => {
-    const key = (record.doi || record.title + "|" + record.year).toLowerCase().replace(/^https?:\\/\\/doi.org\\//, "");
+    const key = (record.doi || record.title + "|" + record.year).toLowerCase().replace("https://doi.org/", "").replace("http://doi.org/", "");
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
