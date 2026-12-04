@@ -1,0 +1,100 @@
+// Evidence-grounded DARE Research Assistant. Groq is called server-side only.
+export function validateQuestion(value) {
+  if (typeof value !== "string") return { ok: false, error: "Question must be text." };
+  const question = value.replace(/\s+/g, " ").trim();
+  if (question.length < 8) return { ok: false, error: "Please enter a research question of at least 8 characters." };
+  if (question.length > 500) return { ok: false, error: "Please keep the research question under 500 characters." };
+  return { ok: true, question };
+}
+function safeUrl(value) {
+  try { const u = new URL(value); return ["https:","http:"].includes(u.protocol) ? u.href : ""; }
+  catch { return ""; }
+}
+export function buildEvidence(payloads) {
+  const rows = [];
+  for (const payload of payloads || []) for (const item of (Array.isArray(payload?.results) ? payload.results : [])) {
+    const title = typeof item?.title === "string" ? item.title.trim() : "";
+    const url = safeUrl(item?.url || item?.source_url);
+    if (!title || !url) continue;
+    const desc = typeof item.description === "string" ? item.description : (typeof item.abstract === "string" ? item.abstract : "");
+    rows.push({
+      title: title.slice(0,300), url,
+      description: desc.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,900),
+      authors: Array.isArray(item.authors) ? item.authors.filter(x=>typeof x==="string").slice(0,6) : [],
+      year: String(item.year || item.date || "").slice(0,30),
+      source: String(item.source || item.repository || item.source_name || "Repository").slice(0,100),
+      doi: String(item.doi || "").slice(0,150),
+      rights: String(item.licence || item.rights || "Check the original record").slice(0,180)
+    });
+  }
+  const seen = new Set();
+  return rows.filter(x => { const k=(x.doi || x.url).toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; })
+    .slice(0,10).map((x,i)=>({id:i+1,...x}));
+}
+export function buildResearchMessages(question, evidence) {
+  const records = evidence.length ? evidence.map(s =>
+    `[S${s.id}] ${s.title}\nAuthors: ${s.authors.join(", ") || "Not supplied"}; Year: ${s.year || "Not supplied"}; Source: ${s.source}\nAbstract/description: ${s.description || "No abstract supplied"}\nDOI: ${s.doi || "Not supplied"}; Rights: ${s.rights}\nRecord URL: ${s.url}`
+  ).join("\n\n") : "No records were retrieved.";
+  return [
+    {role:"system",content:"You are DARE Research Assistant, an evidence-led academic research aide. Use only supplied source records for literature claims. Never invent papers, authors, findings, statistics, quotations, DOIs or URLs. Cite every substantive literature claim with exact supplied markers such as [S1]. Never cite a source not supplied. Distinguish record statements from interpretation. The descriptions may be abstracts or metadata, not full texts. If evidence is insufficient, say so plainly. Do not claim a systematic review. Do not fabricate a reference list. Mention evidence limitations when material is sparse or metadata-only. Help the researcher reason; do not fabricate research results."},
+    {role:"user",content:`Research question: ${question}\n\nRetrieved records (metadata/abstract excerpts only; not necessarily full text):\n${records}\n\nProvide a careful cited synthesis and identify supported gaps or next research steps.`}
+  ];
+}
+export function extractAssistantText(payload) {
+  const v=payload?.choices?.[0]?.message?.content;
+  return typeof v==="string" ? v.trim() : "";
+}
+const HEADERS={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
+function reply(res,status,data) { res.statusCode=status; Object.entries(HEADERS).forEach(([k,v])=>res.setHeader(k,v)); return res.end(JSON.stringify(data)); }
+function appOrigin() {
+  if(!process.env.DARE_APP_URL) throw new Error("DARE_APP_URL is not configured.");
+  const u=new URL(process.env.DARE_APP_URL);
+  if(u.protocol!=="https:") throw new Error("DARE_APP_URL must use HTTPS.");
+  return u.origin;
+}
+async function getJson(url) {
+  const r=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(9000)});
+  if(!r.ok) throw new Error("Discovery service HTTP "+r.status);
+  return r.json();
+}
+export default async function handler(req,res) {
+  if(req.method==="OPTIONS") {
+    let origin; try { origin=appOrigin(); } catch(e) { return reply(res,503,{error:e.message}); }
+    if(req.headers.origin && req.headers.origin!==origin) return reply(res,403,{error:"Origin not allowed."});
+    if(req.headers.origin) res.setHeader("Access-Control-Allow-Origin",origin);
+    res.setHeader("Vary","Origin"); res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers","Content-Type"); return reply(res,204,{});
+  }
+  if(req.method!=="POST") { res.setHeader("Allow","POST, OPTIONS"); return reply(res,405,{error:"Method not allowed."}); }
+  let origin; try { origin=appOrigin(); } catch(e) { return reply(res,503,{error:e.message}); }
+  if(req.headers.origin && req.headers.origin!==origin) return reply(res,403,{error:"Origin not allowed."});
+  const checked=validateQuestion(req.body?.question);
+  if(!checked.ok) return reply(res,400,{error:checked.error});
+  if(!process.env.GROQ_API_KEY) return reply(res,503,{error:"Research Assistant is not configured: Groq API key missing."});
+  const q=encodeURIComponent(checked.question);
+  const results=await Promise.allSettled([
+    getJson(origin+"/api/repository-search?q="+q),
+    getJson(origin+"/api/dspace-search?q="+q)
+  ]);
+  const payloads=results.filter(x=>x.status==="fulfilled").map(x=>x.value);
+  const evidence=buildEvidence(payloads);
+  const retrieval=results.map((x,i)=>({service:i===0?"Federated scholarly discovery":"Registered DSpace repositories",status:x.status==="fulfilled"?"ok":"unavailable"}));
+  if(!evidence.length) return reply(res,200,{answer:"I could not retrieve relevant source records, so I cannot provide a literature-grounded synthesis yet. Try a more specific question or check DARE discovery availability.",sources:[],retrieval,evidenceLevel:"none",model:null});
+  const model=process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+  let response;
+  try {
+    response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
+      method:"POST",headers:{Authorization:"Bearer "+process.env.GROQ_API_KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({model,messages:buildResearchMessages(checked.question,evidence),temperature:0.2,max_tokens:1400}),
+      signal:AbortSignal.timeout(30000)
+    });
+  } catch { return reply(res,502,{error:"The AI provider could not be reached. Retry shortly."}); }
+  if(!response.ok) return reply(res,response.status===429?429:502,{error:response.status===429?"The AI service is busy. Retry shortly.":"The AI provider returned an error; check server configuration."});
+  let completion; try { completion=await response.json(); } catch { return reply(res,502,{error:"The AI provider returned an invalid response."}); }
+  const answer=extractAssistantText(completion);
+  if(!answer) return reply(res,502,{error:"The AI provider returned an empty answer."});
+  return reply(res,200,{
+    answer,sources:evidence.map(({id,title,url,authors,year,source,doi,rights,description})=>({id,title,url,authors,year,source,doi,rights,excerpt:description})),
+    retrieval,evidenceLevel:evidence.some(x=>x.description)?"metadata-and-abstract-excerpts":"metadata-only",model,generatedAt:new Date().toISOString()
+  });
+}
