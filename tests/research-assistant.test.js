@@ -236,5 +236,8 @@ test("DARE homepage inline JavaScript parses successfully",()=>{
  const end=html.indexOf("</script>",start);
  assert.ok(start>=0 && end>start,"Expected the homepage inline script");
  const source=html.slice(start+"<script>".length,end);
+ assert.ok(html.includes('id="research-export-bibtex"'));
+ assert.ok(html.includes('id="research-export-ris"'));
+ assert.ok(html.includes("latestSources=sources"));
  assert.doesNotThrow(()=>new Function(source));
 });
