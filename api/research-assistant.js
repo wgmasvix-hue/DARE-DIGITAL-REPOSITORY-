@@ -46,7 +46,7 @@ export function validateCitationMarkers(answer, evidence) {
   const allowed = new Set(evidence.map(source => String(source.id)));
   const citedSourceIds = new Set();
   const invalidMarkers = [];
-  const sanitized = answer.replace(/\\[S(\\d+)\\]/g, (marker, id) => {
+  const sanitized = answer.replace(/\[S(\d+)\]/g, (marker, id) => {
     if (!allowed.has(id)) { invalidMarkers.push(marker); return "[unverified citation removed]"; }
     citedSourceIds.add(Number(id));
     return marker;
