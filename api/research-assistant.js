@@ -30,8 +30,21 @@ export function buildEvidence(payloads) {
     });
   }
   const seen = new Set();
-  return rows.filter(x => { const k=(x.doi || x.url).toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; })
-    .slice(0,10).map((x,i)=>({id:i+1,...x}));
+  const unique = rows.filter(x => { const k=(x.doi || x.url).toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; });
+  // Round-robin by source so a single large provider cannot crowd out African
+  // repositories and institutional records from the evidence set.
+  const groups = new Map();
+  for (const item of unique) {
+    const key = item.source || "Other";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  const balanced = [];
+  const queues = [...groups.values()].map(items => [...items]);
+  while (balanced.length < 10 && queues.some(queue => queue.length)) {
+    for (const queue of queues) if (queue.length && balanced.length < 10) balanced.push(queue.shift());
+  }
+  return balanced.map((x,i)=>({id:i+1,...x}));
 }
 export function buildResearchMessages(question, evidence) {
   const records = evidence.length ? evidence.map(s =>
