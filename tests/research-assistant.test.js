@@ -131,7 +131,7 @@ test("Research Assistant POST returns a source-checked Groq answer",async()=>{
   assert.equal(res.statusCode,200);
   assert.equal(payload.sources.length,1);
   assert.equal(payload.citationCheck.hasVerifiableCitations,true);
-  assert.match(payload.answer,/\\[S1\\]/);
+  assert.match(payload.answer,/\[S1\]/);
  }finally{
   globalThis.fetch=oldFetch;
   for(const [key,value] of Object.entries(oldEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}
