@@ -184,7 +184,7 @@ test("registered DSpace records are normalized with institutional item links",as
   apiBaseUrl:"https://repository.example.ac.zw/server",uiBaseUrl:"https://repository.example.ac.zw"
  }]);
  globalThis.fetch=async url=>{
-  assert.match(String(url),/repository\\.example\\.ac\\.zw\\/server\\/api\\/discover\\/search\\/objects/);
+  assert.ok(String(url).includes("repository.example.ac.zw/server/api/discover/search/objects"));
   return Response.json({_embedded:{searchResult:{_embedded:{objects:[{
    _embedded:{indexableObject:{
     uuid:"12345678-1234-1234-1234-123456789012",name:"Food science research",
