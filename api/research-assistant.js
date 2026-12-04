@@ -46,11 +46,18 @@ export function extractAssistantText(payload) {
 }
 const HEADERS={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
 function reply(res,status,data) { res.statusCode=status; Object.entries(HEADERS).forEach(([k,v])=>res.setHeader(k,v)); return res.end(JSON.stringify(data)); }
-function appOrigin() {
-  if(!process.env.DARE_APP_URL) throw new Error("DARE_APP_URL is not configured.");
-  const u=new URL(process.env.DARE_APP_URL);
-  if(u.protocol!=="https:") throw new Error("DARE_APP_URL must use HTTPS.");
-  return u.origin;
+export function resolveAppOrigins(env=process.env) {
+  if(!env.DARE_APP_URL) throw new Error("DARE_APP_URL is not configured.");
+  const production=new URL(env.DARE_APP_URL);
+  if(production.protocol!=="https:") throw new Error("DARE_APP_URL must use HTTPS.");
+  const productionOrigin=production.origin;
+  // Vercel preview deployments have unique hostnames. Use the current preview
+  // hostname for same-deployment API retrieval while allowing the canonical app.
+  if(env.VERCEL_ENV==="preview" && env.VERCEL_URL) {
+    const previewOrigin=new URL("https://"+env.VERCEL_URL).origin;
+    return {base:previewOrigin,allowed:new Set([productionOrigin,previewOrigin])};
+  }
+  return {base:productionOrigin,allowed:new Set([productionOrigin])};
 }
 async function getJson(url) {
   const r=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(9000)});
@@ -59,22 +66,22 @@ async function getJson(url) {
 }
 export default async function handler(req,res) {
   if(req.method==="OPTIONS") {
-    let origin; try { origin=appOrigin(); } catch(e) { return reply(res,503,{error:e.message}); }
-    if(req.headers.origin && req.headers.origin!==origin) return reply(res,403,{error:"Origin not allowed."});
-    if(req.headers.origin) res.setHeader("Access-Control-Allow-Origin",origin);
+    let origins; try { origins=resolveAppOrigins(); } catch(e) { return reply(res,503,{error:e.message}); }
+    if(req.headers.origin && !origins.allowed.has(req.headers.origin)) return reply(res,403,{error:"Origin not allowed."});
+    if(req.headers.origin) res.setHeader("Access-Control-Allow-Origin",req.headers.origin);
     res.setHeader("Vary","Origin"); res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers","Content-Type"); return reply(res,204,{});
   }
   if(req.method!=="POST") { res.setHeader("Allow","POST, OPTIONS"); return reply(res,405,{error:"Method not allowed."}); }
-  let origin; try { origin=appOrigin(); } catch(e) { return reply(res,503,{error:e.message}); }
-  if(req.headers.origin && req.headers.origin!==origin) return reply(res,403,{error:"Origin not allowed."});
+  let origins; try { origins=resolveAppOrigins(); } catch(e) { return reply(res,503,{error:e.message}); }
+  if(req.headers.origin && !origins.allowed.has(req.headers.origin)) return reply(res,403,{error:"Origin not allowed."});
   const checked=validateQuestion(req.body?.question);
   if(!checked.ok) return reply(res,400,{error:checked.error});
   if(!process.env.GROQ_API_KEY) return reply(res,503,{error:"Research Assistant is not configured: Groq API key missing."});
   const q=encodeURIComponent(checked.question);
   const results=await Promise.allSettled([
-    getJson(origin+"/api/repository-search?q="+q),
-    getJson(origin+"/api/dspace-search?q="+q)
+    getJson(origins.base+"/api/repository-search?q="+q),
+    getJson(origins.base+"/api/dspace-search?q="+q)
   ]);
   const payloads=results.filter(x=>x.status==="fulfilled").map(x=>x.value);
   const evidence=buildEvidence(payloads);
