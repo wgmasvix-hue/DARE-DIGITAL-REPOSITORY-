@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validateQuestion,buildEvidence,buildResearchMessages,extractAssistantText,resolveAppOrigins,isResearchAssistantEnabled} from "../api/research-assistant.js";
+import {validateQuestion,buildEvidence,buildResearchMessages,extractAssistantText,resolveAppOrigins,isResearchAssistantEnabled,validateCitationMarkers} from "../api/research-assistant.js";
 
 test("validates question type and length",()=>{
  assert.equal(validateQuestion(null).ok,false);
@@ -48,4 +48,17 @@ test("Research Assistant is disabled unless explicitly enabled",()=>{
  assert.equal(isResearchAssistantEnabled({}),false);
  assert.equal(isResearchAssistantEnabled({DARE_RESEARCH_ASSISTANT_ENABLED:"false"}),false);
  assert.equal(isResearchAssistantEnabled({DARE_RESEARCH_ASSISTANT_ENABLED:"true"}),true);
+});
+
+test("citation validation only permits source IDs actually returned",()=>{
+ const evidence=[{id:1},{id:2},{id:3}];
+ const checked=validateCitationMarkers("Supported [S1], also [S3], invented [S9].",evidence);
+ assert.deepEqual(checked.citedSourceIds,[1,3]);
+ assert.equal(checked.invalidMarkers.length,1);
+ assert.match(checked.answer,/unverified citation removed/);
+ assert.equal(checked.hasCitations,true);
+});
+test("citation validation flags answers without source markers",()=>{
+ const checked=validateCitationMarkers("A general summary with no references.",[{id:1}]);
+ assert.equal(checked.hasCitations,false);
 });
