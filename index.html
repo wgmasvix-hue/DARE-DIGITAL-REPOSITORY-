@@ -567,109 +567,18 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
       });
       exportBibtexButton.addEventListener('click',()=>{
         if(!latestSources.length)return;
-        const escapeBib=value=>String(value||'').replaceAll('\\\\','\\\\\\\\').replaceAll('{','\\\\{').replaceAll('}','\\\\}').replaceAll('#','\\\\#').replaceAll('
-        event.preventDefault();
-        const question=questionField.value.trim();
-        if(question.length<8||question.length>500){assistantStatus.textContent='Please enter a research question between 8 and 500 characters.';return;}
-        submitButton.disabled=true;submitButton.textContent='Searching evidence…';
-        assistantStatus.textContent='Searching DARE discovery and registered repositories, then preparing a cited synthesis…';
-        answerPanel.hidden=true;sourceList.replaceChildren();
-        try{
-          const response=await fetch('/api/research-assistant',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({question})});
-          const payload=await response.json();
-          if(!response.ok)throw new Error(payload.error||'Research Assistant request failed.');
-          const sources=Array.isArray(payload.sources)?payload.sources:[];
-          latestSources=sources;
-          exportBibtexButton.disabled=sources.length===0;
-          copyAnswerButton.disabled=!payload.answer;
-          outputStatus.textContent='';
-          // Render only verified source markers as links; never inject model HTML.
-          answerText.replaceChildren();
-          const sourceIds=new Set(sources.map(source=>String(source.id)));
-          const parts=String(payload.answer||'No answer was returned.').split(/(\[S\d+\])/g);
-          parts.forEach(part=>{
-            const marker=part.match(/^\[S(\d+)\]$/);
-            if(marker && sourceIds.has(marker[1])){
-              const link=el('a','research-citation',part);link.href='#research-source-'+marker[1];link.setAttribute('aria-label','Jump to source '+marker[1]);answerText.append(link);
-            }else answerText.append(document.createTextNode(part));
-          });
-          sources.forEach(source=>{
-            const card=el('article','research-source');card.id='research-source-'+source.id;
-            card.append(el('strong','', '['+source.id+'] '+(source.title||'Untitled source')));
-            card.append(el('p','',[(source.authors||[]).slice(0,3).join(', '),source.year,source.source].filter(Boolean).join(' · ')||'Source metadata not supplied'));
-            if(source.excerpt)card.append(el('p','research-source-excerpt',source.excerpt.slice(0,650)+(source.excerpt.length>650?'…':'')));
-            if(source.doi)card.append(el('p','', 'DOI: '+source.doi));
-            if(source.rights)card.append(el('p','', 'Rights: '+source.rights));
-            const link=el('a','','Open original record ↗');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);
-            sourceList.append(card);
-          });
-          evidenceLabel.textContent=payload.evidenceLevel==='metadata-only'?'Metadata only':payload.evidenceLevel==='metadata-and-abstract-excerpts'?'Metadata + abstract excerpts':'No evidence retrieved';
-          answerPanel.hidden=false;
-          const providerSummary=(payload.retrieval||[]).flatMap(item=>item.providers||[]).map(item=>item.name+': '+item.status+(item.returned?' ('+item.returned+')':'')).join(' · ');
-          const citationNote=payload.aiStatus==='not_configured'?'Source discovery is working; AI synthesis is not configured yet.':payload.citationCheck?.hasVerifiableCitations?'Source markers verified against returned records.':'No verifiable source markers returned; treat the synthesis as unverified.';
-          const retrievalSummary=(payload.retrieval||[]).map(item=>item.service+': '+item.status).join(' · ');
-          const usageNote=payload.usage?.totalTokens?' · '+(payload.model||'Groq')+' · '+payload.usage.totalTokens+' tokens':'';
-          assistantStatus.textContent='Answer ready. '+citationNote+' Check original records; abstracts are not full text.'+(retrievalSummary?' Retrieval: '+retrievalSummary:'')+(providerSummary?' · Providers: '+providerSummary:'')+usageNote;
-        }catch(error){assistantStatus.textContent='Could not complete the research request: '+error.message;}
-        finally{submitButton.disabled=false;submitButton.textContent='Ask DARE AI →';}
-      });
-    }
-  </script>
-
-</body></html>,'\\\\
-        event.preventDefault();
-        const question=questionField.value.trim();
-        if(question.length<8||question.length>500){assistantStatus.textContent='Please enter a research question between 8 and 500 characters.';return;}
-        submitButton.disabled=true;submitButton.textContent='Searching evidence…';
-        assistantStatus.textContent='Searching DARE discovery and registered repositories, then preparing a cited synthesis…';
-        answerPanel.hidden=true;sourceList.replaceChildren();
-        try{
-          const response=await fetch('/api/research-assistant',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({question})});
-          const payload=await response.json();
-          if(!response.ok)throw new Error(payload.error||'Research Assistant request failed.');
-          const sources=Array.isArray(payload.sources)?payload.sources:[];
-          // Render only verified source markers as links; never inject model HTML.
-          answerText.replaceChildren();
-          const sourceIds=new Set(sources.map(source=>String(source.id)));
-          const parts=String(payload.answer||'No answer was returned.').split(/(\[S\d+\])/g);
-          parts.forEach(part=>{
-            const marker=part.match(/^\[S(\d+)\]$/);
-            if(marker && sourceIds.has(marker[1])){
-              const link=el('a','research-citation',part);link.href='#research-source-'+marker[1];link.setAttribute('aria-label','Jump to source '+marker[1]);answerText.append(link);
-            }else answerText.append(document.createTextNode(part));
-          });
-          sources.forEach(source=>{
-            const card=el('article','research-source');card.id='research-source-'+source.id;
-            card.append(el('strong','', '['+source.id+'] '+(source.title||'Untitled source')));
-            card.append(el('p','',[(source.authors||[]).slice(0,3).join(', '),source.year,source.source].filter(Boolean).join(' · ')||'Source metadata not supplied'));
-            if(source.excerpt)card.append(el('p','research-source-excerpt',source.excerpt.slice(0,650)+(source.excerpt.length>650?'…':'')));
-            if(source.doi)card.append(el('p','', 'DOI: '+source.doi));
-            if(source.rights)card.append(el('p','', 'Rights: '+source.rights));
-            const link=el('a','','Open original record ↗');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);
-            sourceList.append(card);
-          });
-          evidenceLabel.textContent=payload.evidenceLevel==='metadata-only'?'Metadata only':payload.evidenceLevel==='metadata-and-abstract-excerpts'?'Metadata + abstract excerpts':'No evidence retrieved';
-          answerPanel.hidden=false;
-          const providerSummary=(payload.retrieval||[]).flatMap(item=>item.providers||[]).map(item=>item.name+': '+item.status+(item.returned?' ('+item.returned+')':'')).join(' · ');
-          const citationNote=payload.aiStatus==='not_configured'?'Source discovery is working; AI synthesis is not configured yet.':payload.citationCheck?.hasVerifiableCitations?'Source markers verified against returned records.':'No verifiable source markers returned; treat the synthesis as unverified.';
-          const retrievalSummary=(payload.retrieval||[]).map(item=>item.service+': '+item.status).join(' · ');
-          const usageNote=payload.usage?.totalTokens?' · '+(payload.model||'Groq')+' · '+payload.usage.totalTokens+' tokens':'';
-          assistantStatus.textContent='Answer ready. '+citationNote+' Check original records; abstracts are not full text.'+(retrievalSummary?' Retrieval: '+retrievalSummary:'')+(providerSummary?' · Providers: '+providerSummary:'')+usageNote;
-        }catch(error){assistantStatus.textContent='Could not complete the research request: '+error.message;}
-        finally{submitButton.disabled=false;submitButton.textContent='Ask DARE AI →';}
-      });
-    }
-  </script>
-
-</body></html>).replaceAll('%','\\\\%').replaceAll('&','\\\\&').replaceAll('_','\\\\_').replace(/[\\r\\n]+/g,' ').trim();
+        const escapeBib=value=>String(value||'').replaceAll('{','(').replaceAll('}',')').replaceAll('\n',' ').replaceAll('\r',' ').trim();
+      exportBibtexButton.addEventListener('click',()=>{
+        if(!latestSources.length)return;
+        const nl=String.fromCharCode(10);
         const entries=latestSources.map(source=>{
           const firstAuthor=(source.authors||[])[0]||'dare';
           const key=(firstAuthor+'_'+(source.year||'nd')+'_'+source.id).toLowerCase().replace(/[^a-z0-9]+/g,'_');
           const fields=[['title',source.title],['author',(source.authors||[]).join(' and ')],['year',source.year],['doi',source.doi],['url',source.url],['note','DARE source marker [S'+source.id+']; '+(source.source||'Scholarly record')]]
             .filter(([,value])=>value).map(([name,value])=>'  '+name+' = {'+escapeBib(value)+'}');
-          return '@misc{'+key+',\\n'+fields.join(',\\n')+'\\n}';
+          return '@misc{'+key+','+nl+fields.join(','+nl)+nl+'}';
         });
-        const blob=new Blob([entries.join('\\n\\n')+'\\n'],{type:'application/x-bibtex;charset=utf-8'});
+        const blob=new Blob([entries.join(nl+nl)+nl],{type:'application/x-bibtex;charset=utf-8'});
         const url=URL.createObjectURL(blob),link=document.createElement('a');
         link.href=url;link.download='dare-references.bib';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
         outputStatus.textContent='BibTeX export prepared for '+latestSources.length+' source records.';
