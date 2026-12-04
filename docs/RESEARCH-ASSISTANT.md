@@ -35,7 +35,7 @@ This endpoint does not accept caller-provided prompts, source URLs or chat histo
 ## Known limitations / production gates
 - **Authentication:** not implemented. Do not launch publicly as a private/paid service until DSpace-issued identity tokens are verified server-side and mapped to DARE accounts.
 - **Abuse control:** application rate limiting is not yet implemented. The endpoint is disabled by default through `DARE_RESEARCH_ASSISTANT_ENABLED`; do not set it to `true` on a public deployment until authentication, WAF/shared rate limiting and per-user quotas are in place.
-- **Usage accounting:** schema exists, but API calls are not written to the database. Do not charge users or promise quotas yet.
+- **Usage accounting:** provider token counts and the actual model are returned by the API, and the schema exists, but API calls are not written to the database. Do not charge users or promise quotas yet.
 - **Persistence:** schema exists; this endpoint does not save prompts, answers or source snapshots.
 - **Retrieval:** metadata and abstracts only. Full-text RAG needs rights-aware acquisition, parsing, chunking, embeddings, vector retrieval and source-span citations.
 - **Citation validation:** the server removes source markers that do not map to retrieved source IDs and flags answers with no verifiable citations. The UI turns only verified markers into links to the returned source cards. This does not prove that a cited source supports the sentence; human source checking remains necessary.
