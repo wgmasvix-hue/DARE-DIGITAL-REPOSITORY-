@@ -134,7 +134,7 @@ export default async function handler(req,res) {
   try {
     response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
       method:"POST",headers:{Authorization:"Bearer "+process.env.GROQ_API_KEY,"Content-Type":"application/json"},
-      body:JSON.stringify({model,messages:buildResearchMessages(checked.question,evidence),temperature:0.2,max_tokens:1400}),
+      body:JSON.stringify({model,messages:buildResearchMessages(checked.question,evidence),temperature:0.2,max_completion_tokens:1400}),
       signal:AbortSignal.timeout(30000)
     });
   } catch { return reply(res,502,{error:"The AI provider could not be reached. Retry shortly."}); }
