@@ -14,7 +14,7 @@ This increment adds a server-side Groq-backed endpoint, evidence normalization, 
 ## Vercel environment
 Set in Project Settings → Environment Variables:
 - `DARE_RESEARCH_ASSISTANT_ENABLED` (required to serve requests; set to `true` only after controlled testing and launch safeguards are approved; otherwise endpoint stays disabled)\n- `GROQ_API_KEY` (required; secret, server-side only)
-- `GROQ_MODEL` (optional; default `llama-3.3-70b-versatile`)
+- `GROQ_MODEL` (optional; default `openai/gpt-oss-20b`)
 - `DARE_APP_URL` (required; canonical HTTPS origin, e.g. `https://darelibrary.vercel.app`)
 - `DARE_DSPACE_REPOSITORIES` (optional JSON array of public DSpace REST connectors; see `api/repository-registry.js`)
 
