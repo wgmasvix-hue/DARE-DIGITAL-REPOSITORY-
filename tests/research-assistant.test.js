@@ -1,4 +1,7 @@
 import test from "node:test";
+import {readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import {dirname,resolve} from "node:path";
 import assert from "node:assert/strict";
 import {validateQuestion,buildEvidence,buildResearchMessages,extractAssistantText,resolveAppOrigins,isResearchAssistantEnabled,validateCitationMarkers} from "../api/research-assistant.js";
 import {searchRepositoryRecords} from "../api/repository-search.js";
@@ -224,4 +227,14 @@ test("registered DSpace records are normalized with institutional item links",as
   assert.equal(result.results[0].institution,"Demo University");
   assert.equal(result.results[0].url,"https://repository.example.ac.zw/items/12345678-1234-1234-1234-123456789012");
  }finally{globalThis.fetch=oldFetch;if(oldEnv===undefined)delete process.env.DARE_DSPACE_REPOSITORIES;else process.env.DARE_DSPACE_REPOSITORIES=oldEnv;}
+});
+
+test("DARE homepage inline JavaScript parses successfully",()=>{
+ const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
+ const html=readFileSync(resolve(root,"index.html"),"utf8");
+ const start=html.indexOf("<script>");
+ const end=html.indexOf("</script>",start);
+ assert.ok(start>=0 && end>start,"Expected the homepage inline script");
+ const source=html.slice(start+"<script>".length,end);
+ assert.doesNotThrow(()=>new Function(source));
 });
