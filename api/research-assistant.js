@@ -1,4 +1,6 @@
 // Evidence-grounded DARE Research Assistant. Groq is called server-side only.
+import { searchRepositoryRecords } from "./repository-search.js";
+import { searchDspaceRepositories } from "./dspace-search.js";
 export function validateQuestion(value) {
   if (typeof value !== "string") return { ok: false, error: "Question must be text." };
   const question = value.replace(/\s+/g, " ").trim();
@@ -80,10 +82,11 @@ export default async function handler(req,res) {
   const checked=validateQuestion(req.body?.question);
   if(!checked.ok) return reply(res,400,{error:checked.error});
   if(!process.env.GROQ_API_KEY) return reply(res,503,{error:"Research Assistant is not configured: Groq API key missing."});
-  const q=encodeURIComponent(checked.question);
+  // Call the shared discovery services directly. Do not fetch this protected
+  // Vercel preview's own hostname: SSO protection would reject server-to-server calls.
   const results=await Promise.allSettled([
-    getJson(origins.base+"/api/repository-search?q="+q),
-    getJson(origins.base+"/api/dspace-search?q="+q)
+    searchRepositoryRecords(checked.question),
+    searchDspaceRepositories(checked.question)
   ]);
   const payloads=results.filter(x=>x.status==="fulfilled").map(x=>x.value);
   const evidence=buildEvidence(payloads);
