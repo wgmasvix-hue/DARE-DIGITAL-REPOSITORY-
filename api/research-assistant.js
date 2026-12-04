@@ -111,7 +111,6 @@ export default async function handler(req,res) {
   if(!isResearchAssistantEnabled()) return reply(res,503,{error:"Research Assistant is not enabled on this deployment yet."});
   const checked=validateQuestion(req.body?.question);
   if(!checked.ok) return reply(res,400,{error:checked.error});
-  if(!process.env.GROQ_API_KEY) return reply(res,503,{error:"Research Assistant is not configured: Groq API key missing."});
   // Call the shared discovery services directly. Do not fetch this protected
   // Vercel preview's own hostname: SSO protection would reject server-to-server calls.
   const results=await Promise.allSettled([
@@ -128,7 +127,17 @@ export default async function handler(req,res) {
       ? {service:"Registered DSpace repositories",status:results[1].value.message?"unconfigured":"ok",repositories:results[1].value.repositories||[]}
       : {service:"Registered DSpace repositories",status:"unavailable"}
   ];
-  if(!evidence.length) return reply(res,200,{answer:"I could not retrieve relevant source records, so I cannot provide a literature-grounded synthesis yet. Try a more specific question or check DARE discovery availability.",sources:[],retrieval,evidenceLevel:"none",model:null});
+  if(!evidence.length) return reply(res,200,{
+    answer:"I could not retrieve relevant source records, so I cannot provide a literature-grounded synthesis yet. Try a more specific question or check DARE discovery availability.",
+    aiStatus:process.env.GROQ_API_KEY?"ready":"not_configured",sources:[],retrieval,evidenceLevel:"none",model:null,usage:null
+  });
+  if(!process.env.GROQ_API_KEY) return reply(res,200,{
+    answer:"DARE has retrieved the source records below. AI synthesis is not active yet because the Groq API key has not been configured for this deployment. No AI-generated literature conclusions have been produced. Review the original records and their abstracts below.",
+    aiStatus:"not_configured",citationCheck:{validSourceIds:[],invalidMarkersRemoved:0,hasVerifiableCitations:false},
+    sources:evidence.map(({id,title,url,authors,year,source,doi,rights,description})=>({id,title,url,authors,year,source,doi,rights,excerpt:description})),
+    retrieval,evidenceLevel:evidence.some(x=>x.description)?"metadata-and-abstract-excerpts":"metadata-only",model:null,usage:null,
+    generatedAt:new Date().toISOString()
+  });
   const model=process.env.GROQ_MODEL || "openai/gpt-oss-20b";
   let response;
   try {
