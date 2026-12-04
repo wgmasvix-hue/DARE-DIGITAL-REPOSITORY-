@@ -62,7 +62,8 @@ export function extractAssistantText(payload) {
   const v=payload?.choices?.[0]?.message?.content;
   return typeof v==="string" ? v.trim() : "";
 }
-export const config = { maxDuration: 60 };\nconst HEADERS={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
+export const config = { maxDuration: 60 };
+const HEADERS={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
 function reply(res,status,data) { res.statusCode=status; Object.entries(HEADERS).forEach(([k,v])=>res.setHeader(k,v)); return res.end(JSON.stringify(data)); }
 export function isResearchAssistantEnabled(env=process.env) { return env.DARE_RESEARCH_ASSISTANT_ENABLED === "true"; }
 export function resolveAppOrigins(env=process.env) {
