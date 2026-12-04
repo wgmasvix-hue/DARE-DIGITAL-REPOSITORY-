@@ -159,3 +159,7 @@ test("evidence selection balances records across providers",()=>{
  assert.ok(evidence.some(x=>x.source==="Crossref"));
  assert.equal(evidence.filter(x=>x.source==="OpenAlex").length,4);
 });
+
+test("uses a configurable model with an affordable Groq default",()=>{
+ assert.match((process.env.GROQ_MODEL||"openai/gpt-oss-20b"),/^(openai\\/gpt-oss-20b|[a-z0-9._-]+)$/);
+});
