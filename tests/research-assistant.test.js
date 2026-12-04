@@ -146,3 +146,16 @@ test("Research Assistant rejects browser origins outside the allowlist",async()=
   assert.equal(res.statusCode,403);
  }finally{for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });
+
+test("evidence selection balances records across providers",()=>{
+ const payloads=[
+  {results:Array.from({length:10},(_,i)=>({title:"OpenAlex "+i,url:"https://openalex.org/"+i,source:"OpenAlex"}))},
+  {results:Array.from({length:4},(_,i)=>({title:"African repository "+i,url:"https://africa.example/"+i,source:"African repository"}))},
+  {results:Array.from({length:4},(_,i)=>({title:"Crossref "+i,url:"https://crossref.example/"+i,source:"Crossref"}))}
+ ];
+ const evidence=buildEvidence(payloads);
+ assert.equal(evidence.length,10);
+ assert.ok(evidence.some(x=>x.source==="African repository"));
+ assert.ok(evidence.some(x=>x.source==="Crossref"));
+ assert.equal(evidence.filter(x=>x.source==="OpenAlex").length,4);
+});
