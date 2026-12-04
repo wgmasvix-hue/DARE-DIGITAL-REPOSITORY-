@@ -46,7 +46,7 @@ export function extractAssistantText(payload) {
 }
 const HEADERS={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
 function reply(res,status,data) { res.statusCode=status; Object.entries(HEADERS).forEach(([k,v])=>res.setHeader(k,v)); return res.end(JSON.stringify(data)); }
-export function resolveAppOrigins(env=process.env) {
+export function isResearchAssistantEnabled(env=process.env) { return env.DARE_RESEARCH_ASSISTANT_ENABLED === "true"; }\nexport function resolveAppOrigins(env=process.env) {
   if(!env.DARE_APP_URL) throw new Error("DARE_APP_URL is not configured.");
   const production=new URL(env.DARE_APP_URL);
   if(production.protocol!=="https:") throw new Error("DARE_APP_URL must use HTTPS.");
@@ -75,6 +75,7 @@ export default async function handler(req,res) {
   if(req.method!=="POST") { res.setHeader("Allow","POST, OPTIONS"); return reply(res,405,{error:"Method not allowed."}); }
   let origins; try { origins=resolveAppOrigins(); } catch(e) { return reply(res,503,{error:e.message}); }
   if(req.headers.origin && !origins.allowed.has(req.headers.origin)) return reply(res,403,{error:"Origin not allowed."});
+  if(!isResearchAssistantEnabled()) return reply(res,503,{error:"Research Assistant is not enabled on this deployment yet."});
   const checked=validateQuestion(req.body?.question);
   if(!checked.ok) return reply(res,400,{error:checked.error});
   if(!process.env.GROQ_API_KEY) return reply(res,503,{error:"Research Assistant is not configured: Groq API key missing."});
