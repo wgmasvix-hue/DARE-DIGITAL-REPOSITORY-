@@ -590,7 +590,7 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
           evidenceLabel.textContent=payload.evidenceLevel==='metadata-only'?'Metadata only':payload.evidenceLevel==='metadata-and-abstract-excerpts'?'Metadata + abstract excerpts':'No evidence retrieved';
           answerPanel.hidden=false;
           const providerSummary=(payload.retrieval||[]).flatMap(item=>item.providers||[]).map(item=>item.name+': '+item.status+(item.returned?' ('+item.returned+')':'')).join(' · ');
-          const citationNote=payload.citationCheck?.hasVerifiableCitations?'Source markers verified against returned records.':'No verifiable source markers returned; treat the synthesis as unverified.';
+          const citationNote=payload.aiStatus==='not_configured'?'Source discovery is working; AI synthesis is not configured yet.':payload.citationCheck?.hasVerifiableCitations?'Source markers verified against returned records.':'No verifiable source markers returned; treat the synthesis as unverified.';
           const retrievalSummary=(payload.retrieval||[]).map(item=>item.service+': '+item.status).join(' · ');
           const usageNote=payload.usage?.totalTokens?' · '+(payload.model||'Groq')+' · '+payload.usage.totalTokens+' tokens':'';
           assistantStatus.textContent='Answer ready. '+citationNote+' Check original records; abstracts are not full text.'+(retrievalSummary?' Retrieval: '+retrievalSummary:'')+(providerSummary?' · Providers: '+providerSummary:'')+usageNote;
