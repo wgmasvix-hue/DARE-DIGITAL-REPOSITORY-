@@ -122,7 +122,7 @@ test("Research Assistant POST returns a source-checked Groq answer",async()=>{
   if(u.includes("zenodo.org"))return Response.json({hits:{hits:[]}});
   if(u.includes("api.datacite.org"))return Response.json({data:[]});
   if(u.includes("api.crossref.org"))return Response.json({message:{items:[]}});
-  if(u.includes("api.groq.com"))return Response.json({choices:[{message:{content:"The retrieved record discusses postharvest losses [S1]."}}]});
+  if(u.includes("api.groq.com"))return Response.json({model:"openai/gpt-oss-20b",usage:{prompt_tokens:120,completion_tokens:80,total_tokens:200},choices:[{message:{content:"The retrieved record discusses postharvest losses [S1]."}}]});
   throw new Error("Unexpected URL "+u);
  };
  const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(body){this.body=body;return body;}};
@@ -132,6 +132,8 @@ test("Research Assistant POST returns a source-checked Groq answer",async()=>{
   assert.equal(res.statusCode,200);
   assert.equal(payload.sources.length,1);
   assert.equal(payload.citationCheck.hasVerifiableCitations,true);
+  assert.equal(payload.usage.totalTokens,200);
+  assert.equal(payload.model,"openai/gpt-oss-20b");
   assert.match(payload.answer,/\[S1\]/);
  }finally{
   globalThis.fetch=oldFetch;
