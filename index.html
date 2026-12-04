@@ -567,7 +567,8 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
       });
       exportBibtexButton.addEventListener('click',()=>{
         if(!latestSources.length)return;
-        const escapeBib=value=>String(value||'').replaceAll('{','(').replaceAll('}',')').replaceAll('\n',' ').replaceAll('\r',' ').trim();
+      const bibSlash=String.fromCharCode(92),bibNewline=String.fromCharCode(10),bibCarriage=String.fromCharCode(13);
+      const escapeBib=value=>String(value||'').replaceAll(bibSlash,bibSlash+bibSlash).replaceAll('{',bibSlash+'{').replaceAll('}',bibSlash+'}').replaceAll('#',bibSlash+'#').replaceAll('$',bibSlash+'$').replaceAll('%',bibSlash+'%').replaceAll('&',bibSlash+'&').replaceAll('_',bibSlash+'_').replaceAll(bibNewline,' ').replaceAll(bibCarriage,' ').trim();
       exportBibtexButton.addEventListener('click',()=>{
         if(!latestSources.length)return;
         const nl=String.fromCharCode(10);
