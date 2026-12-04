@@ -53,7 +53,12 @@ Install Docker Engine using the official instructions for your Linux distributio
    - `curl -fsS http://127.0.0.1:8080/server/api`
    - `curl -I http://127.0.0.1:4000/`
    - Visit `https://YOUR_HOSTNAME` and confirm browser login, search, item view and file access.
-6. Create the initial administrator using the DSpace 10.1 CLI from the matching release image/source. Do not leave demo/default credentials in place. Follow the official 10.1 installation guide.
+6. Create the initial administrator using the matching DSpace 10.1 CLI image:
+   ```bash
+   docker compose --profile tools run --rm dspace-cli create-administrator \\
+     -e admin@YOUR_DOMAIN -f DARE -l Administrator -p 'USE_A_NEW_STRONG_PASSWORD' -c en
+   ```
+   Use a unique password and store it in a password manager. Do not leave demo/default credentials in place. Follow the official 10.1 installation guide.
 
 ## Backup and recovery
 
