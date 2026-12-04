@@ -571,9 +571,9 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
           // Render only verified source markers as links; never inject model HTML.
           answerText.replaceChildren();
           const sourceIds=new Set(sources.map(source=>String(source.id)));
-          const parts=String(payload.answer||'No answer was returned.').split(/(\\[S\\d+\\])/g);
+          const parts=String(payload.answer||'No answer was returned.').split(/(\[S\d+\])/g);
           parts.forEach(part=>{
-            const marker=part.match(/^\\[S(\\d+)\\]$/);
+            const marker=part.match(/^\[S(\d+)\]$/);
             if(marker && sourceIds.has(marker[1])){
               const link=el('a','research-citation',part);link.href='#research-source-'+marker[1];link.setAttribute('aria-label','Jump to source '+marker[1]);answerText.append(link);
             }else answerText.append(document.createTextNode(part));
