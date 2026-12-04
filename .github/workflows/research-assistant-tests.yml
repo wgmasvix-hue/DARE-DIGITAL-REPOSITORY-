@@ -7,6 +7,7 @@ on:
       - "api/research-assistant.js"
       - "tests/**"
       - "package.json"
+      - "index.html"
       - ".github/workflows/research-assistant-tests.yml"
   pull_request:
     paths:
