@@ -21,6 +21,9 @@ jobs:
       - name: Prepare non-production validation environment
         working-directory: deploy/dspace-10.1
         run: cp .env.example .env
+      - name: Validate shell scripts
+        working-directory: deploy/dspace-10.1
+        run: bash -n install.sh backup.sh
       - name: Validate Compose configuration
         working-directory: deploy/dspace-10.1
         run: docker compose config --quiet
