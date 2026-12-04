@@ -1,0 +1,26 @@
+name: DSpace 10.1 Compose validation
+on:
+  push:
+    branches:
+      - dare/server-deployment-dspace-10.1-20261204
+    paths:
+      - "deploy/dspace-10.1/**"
+      - ".github/workflows/dspace-compose-validation.yml"
+  pull_request:
+    paths:
+      - "deploy/dspace-10.1/**"
+      - ".github/workflows/dspace-compose-validation.yml"
+permissions:
+  contents: read
+jobs:
+  compose-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare non-production validation environment
+        working-directory: deploy/dspace-10.1
+        run: cp .env.example .env
+      - name: Validate Compose configuration
+        working-directory: deploy/dspace-10.1
+        run: docker compose config --quiet
