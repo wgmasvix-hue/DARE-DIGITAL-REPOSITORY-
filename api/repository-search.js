@@ -71,7 +71,7 @@ function zenodoRecords(payload) {
       authors: (m.creators || []).map(x => x.name).filter(Boolean),
       year: m.publication_date || "",
       doi: m.doi || "",
-      url: hit.links?.html || hit.links?.self_html || (m.doi ? "https://doi.org/" + String(m.doi).replace(/^https?:\\/\\/doi.org\\//i, "") : hit.links?.self || SOURCES[2].url),
+      url: hit.links?.html || hit.links?.self_html || (m.doi ? "https://doi.org/" + String(m.doi).replace("https://doi.org/", "").replace("http://doi.org/", "") : hit.links?.self || SOURCES[2].url),
       source: SOURCES[2].name,
       sourceUrl: SOURCES[2].url,
       type: m.resource_type?.title || "Research output",
