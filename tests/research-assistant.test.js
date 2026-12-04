@@ -176,3 +176,33 @@ test("missing Groq secret produces a safe configuration response",async()=>{
   assert.match(JSON.parse(res.body).error,/Groq API key missing/);
  }finally{for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });
+
+test("registered DSpace records are normalized with institutional item links",async()=>{
+ const oldFetch=globalThis.fetch,oldEnv=process.env.DARE_DSPACE_REPOSITORIES;
+ process.env.DARE_DSPACE_REPOSITORIES=JSON.stringify([{
+  id:"demo-repo",name:"Demo Repository",institution:"Demo University",country:"Zimbabwe",
+  apiBaseUrl:"https://repository.example.ac.zw/server",uiBaseUrl:"https://repository.example.ac.zw"
+ }]);
+ globalThis.fetch=async url=>{
+  assert.match(String(url),/repository\\.example\\.ac\\.zw\\/server\\/api\\/discover\\/search\\/objects/);
+  return Response.json({_embedded:{searchResult:{_embedded:{objects:[{
+   _embedded:{indexableObject:{
+    uuid:"12345678-1234-1234-1234-123456789012",name:"Food science research",
+    metadata:{
+     "dc.description.abstract":[{value:"An abstract about food science."}],
+     "dc.contributor.author":[{value:"A Researcher"}],
+     "dc.date.issued":[{value:"2025"}],
+     "dc.rights":[{value:"CC BY 4.0"}]
+    }
+   }}
+  }]}}});
+ };
+ try{
+  const result=await searchDspaceRepositories("food science");
+  assert.equal(result.count,1);
+  assert.equal(result.results[0].title,"Food science research");
+  assert.equal(result.results[0].authors[0],"A Researcher");
+  assert.equal(result.results[0].institution,"Demo University");
+  assert.equal(result.results[0].url,"https://repository.example.ac.zw/items/12345678-1234-1234-1234-123456789012");
+ }finally{globalThis.fetch=oldFetch;if(oldEnv===undefined)delete process.env.DARE_DSPACE_REPOSITORIES;else process.env.DARE_DSPACE_REPOSITORIES=oldEnv;}
+});
