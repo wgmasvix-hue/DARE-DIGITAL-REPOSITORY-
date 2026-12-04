@@ -1,0 +1,164 @@
+# DARE-managed deployment definition for the official DSpace 10.1 release.
+# The upstream DSpace project warns its published Docker images/quick-start
+# resources are not production-ready. Treat this as a controlled bootstrap/
+# staging deployment until images are hardened, scanned and independently tested.
+name: dare-dspace
+
+networks:
+  dspace_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/16
+
+services:
+  dspacedb:
+    image: postgres:${POSTGRES_VERSION:-15}
+    container_name: dare-dspacedb
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dspace
+      POSTGRES_USER: dspace
+      POSTGRES_PASSWORD: ${DSPACE_DB_PASSWORD:?Set DSPACE_DB_PASSWORD in .env}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - dspace_pgdata:/var/lib/postgresql/data
+    networks: [dspace_net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dspace -d dspace"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    security_opt:
+      - no-new-privileges:true
+
+  dspacesolr:
+    image: dspace/dspace-solr:${DSPACE_VERSION:-dspace-10.1}
+    container_name: dare-dspacesolr
+    restart: unless-stopped
+    networks: [dspace_net]
+    volumes:
+      - dspace_solrdata:/var/solr/data
+    working_dir: /var/solr/data
+    user: root
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -e
+        init-var-solr
+        for core in authority oai search statistics qaevent suggestion audit; do
+          precreate-core "$$core" "/opt/solr/server/solr/configsets/$$core"
+          cp -r "/opt/solr/server/solr/configsets/$$core/"* "$$core/"
+        done
+        chown -R solr:solr /var/solr
+        exec runuser -u solr -- solr-foreground
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8983/solr/ >/dev/null"]
+      interval: 20s
+      timeout: 5s
+      retries: 15
+    security_opt:
+      - no-new-privileges:true
+
+  dspace:
+    image: dspace/dspace:${DSPACE_VERSION:-dspace-10.1}
+    container_name: dare-dspace
+    restart: unless-stopped
+    depends_on:
+      dspacedb:
+        condition: service_healthy
+      dspacesolr:
+        condition: service_healthy
+    environment:
+      dspace__P__name: ${DSPACE_NAME:-DARE Institutional Repository}
+      dspace__P__server__P__url: ${DSPACE_REST_URL:-https://repository.example.org/server}
+      dspace__P__ui__P__url: ${DSPACE_UI_URL:-https://repository.example.org}
+      dspace__P__server__P__ssr__P__url: http://dare-dspace:8080/server
+      db__P__url: jdbc:postgresql://dare-dspacedb:5432/dspace
+      db__P__username: dspace
+      db__P__password: ${DSPACE_DB_PASSWORD:?Set DSPACE_DB_PASSWORD in .env}
+      solr__P__server: http://dare-dspacesolr:8983/solr
+      proxies__P__trusted__P__ipranges: 172.30.0
+      LOGGING_CONFIG: /dspace/config/log4j2-container.xml
+    volumes:
+      - dspace_assetstore:/dspace/assetstore
+    networks: [dspace_net]
+    # Only the host reverse proxy can reach the REST API. Never expose 8080 publicly.
+    ports:
+      - "127.0.0.1:8080:8080"
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -e
+        until (</dev/tcp/dare-dspacedb/5432) >/dev/null 2>&1; do sleep 2; done
+        /dspace/bin/dspace database migrate
+        exec java -jar /dspace/webapps/server-boot.jar
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/server/api >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 180s
+    security_opt:
+      - no-new-privileges:true
+
+  # CLI tools (create administrator, reindex, import/export) share the
+  # same database and assetstore. Only starts when explicitly requested.
+  dspace-cli:
+    image: dspace/dspace-cli:${DSPACE_VERSION:-dspace-10.1}
+    container_name: dare-dspace-cli
+    profiles: ["tools"]
+    depends_on:
+      dspacedb:
+        condition: service_healthy
+      dspacesolr:
+        condition: service_healthy
+    environment:
+      db__P__url: jdbc:postgresql://dare-dspacedb:5432/dspace
+      db__P__username: dspace
+      db__P__password: ${DSPACE_DB_PASSWORD:?Set DSPACE_DB_PASSWORD in .env}
+      solr__P__server: http://dare-dspacesolr:8983/solr
+    volumes:
+      - dspace_assetstore:/dspace/assetstore
+    networks: [dspace_net]
+    security_opt:
+      - no-new-privileges:true
+
+  dspace-angular:
+    image: dspace/dspace-angular:${DSPACE_UI_VERSION:-dspace-10.1-dist}
+    container_name: dare-dspace-angular
+    restart: unless-stopped
+    depends_on:
+      dspace:
+        condition: service_started
+    environment:
+      DSPACE_UI_SSL: ${DSPACE_PUBLIC_SSL:-true}
+      DSPACE_UI_HOST: ${DSPACE_PUBLIC_HOST:-repository.example.org}
+      DSPACE_UI_PORT: ${DSPACE_PUBLIC_PORT:-443}
+      DSPACE_UI_NAMESPACE: /
+      DSPACE_UI_BASEURL: ${DSPACE_UI_URL:-https://repository.example.org}
+      DSPACE_REST_SSL: ${DSPACE_PUBLIC_SSL:-true}
+      DSPACE_REST_HOST: ${DSPACE_PUBLIC_HOST:-repository.example.org}
+      DSPACE_REST_PORT: ${DSPACE_PUBLIC_PORT:-443}
+      DSPACE_REST_NAMESPACE: /server
+      # SSR requests from Angular must use the backend's internal Docker DNS name.
+      DSPACE_REST_SSRBASEURL: http://dare-dspace:8080/server
+    networks: [dspace_net]
+    # Host Caddy/Nginx terminates TLS; UI is loopback-only.
+    ports:
+      - "127.0.0.1:4000:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:4000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 15
+      start_period: 120s
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  dspace_pgdata:
+  dspace_assetstore:
+  dspace_solrdata:

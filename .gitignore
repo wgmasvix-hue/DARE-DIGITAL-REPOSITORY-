@@ -1,0 +1,25 @@
+# Local secrets and environment configuration
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local application build artifacts
+node_modules/
+.next/
+.vercel/
+coverage/
+
+# DSpace operational data and backups (never commit repository content or secrets)
+deploy/dspace-10.1/backups/
+*.dump
+*.tar.gz
+*.log
+*.pem
+*.key
+
+# Local editor / OS files
+.DS_Store
+Thumbs.db

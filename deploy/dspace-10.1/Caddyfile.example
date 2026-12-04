@@ -1,0 +1,21 @@
+# Install this site block in the host Caddy configuration after DNS points
+# to this server. Caddy runs on the host; Compose binds upstreams to loopback.
+repository.example.org {
+  encode zstd gzip
+
+  # DSpace REST API and OAI-PMH endpoints
+  handle /server/* {
+    reverse_proxy 127.0.0.1:8080
+  }
+
+  # Angular SSR frontend
+  handle {
+    reverse_proxy 127.0.0.1:4000
+  }
+
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy strict-origin-when-cross-origin
+    -Server
+  }
+}
