@@ -120,7 +120,14 @@ export default async function handler(req,res) {
   ]);
   const payloads=results.filter(x=>x.status==="fulfilled").map(x=>x.value);
   const evidence=buildEvidence(payloads);
-  const retrieval=results.map((x,i)=>({service:i===0?"Federated scholarly discovery":"Registered DSpace repositories",status:x.status==="fulfilled"?"ok":"unavailable"}));
+  const retrieval=[
+    results[0].status==="fulfilled"
+      ? {service:"Federated scholarly discovery",status:"ok",providers:results[0].value.providers||[]}
+      : {service:"Federated scholarly discovery",status:"unavailable"},
+    results[1].status==="fulfilled"
+      ? {service:"Registered DSpace repositories",status:results[1].value.message?"unconfigured":"ok",repositories:results[1].value.repositories||[]}
+      : {service:"Registered DSpace repositories",status:"unavailable"}
+  ];
   if(!evidence.length) return reply(res,200,{answer:"I could not retrieve relevant source records, so I cannot provide a literature-grounded synthesis yet. Try a more specific question or check DARE discovery availability.",sources:[],retrieval,evidenceLevel:"none",model:null});
   const model=process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
   let response;
