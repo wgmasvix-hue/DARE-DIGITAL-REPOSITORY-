@@ -209,7 +209,7 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
           const link=el('a','',item.title||item.name||'Untitled dataset');
           link.href=recordUrl;link.target='_blank';link.rel='noopener noreferrer';
           heading.append(link);card.append(heading);
-          if(item.notes) card.append(el('p','',String(item.notes).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim().slice(0,520)));
+          if(item.notes) card.append(el('p','',String(item.notes).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,520)));
           const org=item.organization?.title||'Publisher not specified';
           const updated=item.metadata_modified||item.metadata_created||'Date not supplied';
           card.append(el('p','',org+' · Updated '+updated));
@@ -503,23 +503,23 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
           const top=el('div');top.append(el('div','publisher',(book.publisher||['Springer Nature'])[0]));
           top.append(el('h3','',book.title||'Untitled book'));
           const authors=(book.authors||[]).slice(0,4).join(', ');
-          const year=(book.date||[]).find(value=>/^\\d{4}/.test(value))||'';
+          const year=(book.date||[]).find(value=>/^\d{4}/.test(value))||'';
           top.append(el('p','', [authors,year].filter(Boolean).join(' · ')||'Author or year not supplied'));
           if(book.description?.length) top.append(el('p','',String(book.description[0]).slice(0,220)));
           const identifiers=book.identifiers||[];
           const isbn=identifiers.find(v=>/isbn/i.test(v));
-          const doi=book.doi||(identifiers.find(v=>/doi.org\\//i.test(v))||'');
+          const doi=book.doi||(identifiers.find(v=>/doi.org\//i.test(v))||'');
           if(isbn) top.append(el('p','catalogue-id','ISBN: '+isbn));
           if(doi) top.append(el('p','catalogue-id','DOI: '+doi));
           card.append(top);
           const bottom=el('div');
           const rights=(book.rights||[]).filter(Boolean);
           bottom.append(el('p','catalogue-rights',rights[0]||'Licence: check the original source record'));
-          const link=(book.links||[]).find(value=>/^https?:\\/\\//i.test(value))||(doi||'https://library.oapen.org/');
+          const link=(book.links||[]).find(value=>/^https?:\/\//i.test(value))||(doi||'https://library.oapen.org/');
           const a=el('a','','Book details ↗');a.href=book.source_record||link;a.target='_blank';a.rel='noopener noreferrer';bottom.append(a);
           const files=Array.isArray(book.files)?book.files:[];
           files.forEach(file=>{
-            if(!file.url||!/^https?:\\/\\//i.test(file.url)) return;
+            if(!file.url||!/^https?:\/\//i.test(file.url)) return;
             const fileLink=el('a','',/epub/i.test((file.format||'')+' '+(file.name||''))?'Read / download EPUB ↗':'Read / download PDF ↗');
             fileLink.href=file.url;fileLink.target='_blank';fileLink.rel='noopener noreferrer';fileLink.style.marginLeft='12px';bottom.append(fileLink);
           });
