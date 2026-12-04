@@ -31,6 +31,10 @@ Add `DARE_DSPACE_REPOSITORIES` as a JSON array. Example (replace placeholders wi
 
 The API base URL must be the DSpace REST server root, normally ending in `/server`. Use public HTTPS endpoints. Do not put passwords, API tokens or other secrets in this variable. The bridge deliberately does not accept arbitrary URLs from browser requests, preventing an open-proxy/SSRF vulnerability.
 
+## Preview integration test
+
+The Research Assistant Preview branch is configured with the public AfricArXiv DSpace REST endpoint as a test connector. This validates the registered-DSpace bridge without claiming it is DARE's own repository. The production environment remains separate and must be configured with DARE's own DSpace 10.1 hostname once the VPS is deployed.
+
 ## Endpoints
 
 - `GET /api/repository-registry` — safe public list of configured repositories (no internal API base URLs).
