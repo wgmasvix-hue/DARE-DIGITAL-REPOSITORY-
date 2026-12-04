@@ -42,6 +42,22 @@ export function buildResearchMessages(question, evidence) {
     {role:"user",content:`Research question: ${question}\n\nRetrieved records (metadata/abstract excerpts only; not necessarily full text):\n${records}\n\nProvide a careful cited synthesis and identify supported gaps or next research steps.`}
   ];
 }
+export function validateCitationMarkers(answer, evidence) {
+  const allowed = new Set(evidence.map(source => String(source.id)));
+  const citedSourceIds = new Set();
+  const invalidMarkers = [];
+  const sanitized = answer.replace(/\\[S(\\d+)\\]/g, (marker, id) => {
+    if (!allowed.has(id)) { invalidMarkers.push(marker); return "[unverified citation removed]"; }
+    citedSourceIds.add(Number(id));
+    return marker;
+  });
+  return {
+    answer: sanitized,
+    citedSourceIds: [...citedSourceIds].sort((x,y)=>x-y),
+    invalidMarkers,
+    hasCitations: citedSourceIds.size > 0
+  };
+}
 export function extractAssistantText(payload) {
   const v=payload?.choices?.[0]?.message?.content;
   return typeof v==="string" ? v.trim() : "";
@@ -105,8 +121,11 @@ export default async function handler(req,res) {
   let completion; try { completion=await response.json(); } catch { return reply(res,502,{error:"The AI provider returned an invalid response."}); }
   const answer=extractAssistantText(completion);
   if(!answer) return reply(res,502,{error:"The AI provider returned an empty answer."});
+  const citationCheck=validateCitationMarkers(answer,evidence);
+  const finalAnswer=citationCheck.hasCitations ? citationCheck.answer :
+    "Citation check: the model did not return a verifiable source marker. Treat the synthesis below as unverified until each claim is checked against the retrieved records.\\n\\n"+citationCheck.answer;
   return reply(res,200,{
-    answer,sources:evidence.map(({id,title,url,authors,year,source,doi,rights,description})=>({id,title,url,authors,year,source,doi,rights,excerpt:description})),
+    answer:finalAnswer,citationCheck:{validSourceIds:citationCheck.citedSourceIds,invalidMarkersRemoved:citationCheck.invalidMarkers.length,hasVerifiableCitations:citationCheck.hasCitations},sources:evidence.map(({id,title,url,authors,year,source,doi,rights,description})=>({id,title,url,authors,year,source,doi,rights,excerpt:description})),
     retrieval,evidenceLevel:evidence.some(x=>x.description)?"metadata-and-abstract-excerpts":"metadata-only",model,generatedAt:new Date().toISOString()
   });
 }
