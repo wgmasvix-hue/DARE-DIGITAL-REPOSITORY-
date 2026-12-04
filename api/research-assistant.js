@@ -46,7 +46,8 @@ export function extractAssistantText(payload) {
 }
 const HEADERS={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
 function reply(res,status,data) { res.statusCode=status; Object.entries(HEADERS).forEach(([k,v])=>res.setHeader(k,v)); return res.end(JSON.stringify(data)); }
-export function isResearchAssistantEnabled(env=process.env) { return env.DARE_RESEARCH_ASSISTANT_ENABLED === "true"; }\nexport function resolveAppOrigins(env=process.env) {
+export function isResearchAssistantEnabled(env=process.env) { return env.DARE_RESEARCH_ASSISTANT_ENABLED === "true"; }
+export function resolveAppOrigins(env=process.env) {
   if(!env.DARE_APP_URL) throw new Error("DARE_APP_URL is not configured.");
   const production=new URL(env.DARE_APP_URL);
   if(production.protocol!=="https:") throw new Error("DARE_APP_URL must use HTTPS.");
