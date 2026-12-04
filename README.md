@@ -1,0 +1,35 @@
+# DARE — Digital Academic Repository & Education
+
+DARE is an African research and knowledge platform. The digital library and source-discovery services provide the knowledge layer; the Research Assistant is the first AI-powered research workflow.
+
+## Current architecture
+- Web/API: Vercel static frontend with serverless API routes.
+- Repository: DSpace 10.1 on a separately managed Linux VPS.
+- AI provider: Groq, called server-side only.
+- Discovery: OpenAlex, AfricArXiv, Zenodo, DataCite, Crossref and registered DSpace repositories.
+- Database: PostgreSQL schema for DARE research workspaces and usage; DSpace remains authoritative for repository identity and content.
+- Source control: GitHub branches and pull requests.
+
+## Repository map
+- `index.html`: current DARE Digital Library frontend.
+- `api/`: Vercel serverless API routes.
+- `data/`: curated/harvested discovery catalogues.
+- `scripts/`: metadata harvesting jobs.
+- `deploy/dspace-10.1/`: DSpace 10.1 VPS bootstrap.
+- `database/migrations/`: DARE application database migrations.
+- `docs/`: architecture and operational documentation.
+- `tests/`: automated tests.
+
+## Research Assistant
+See [docs/RESEARCH-ASSISTANT.md](docs/RESEARCH-ASSISTANT.md). The first endpoint retrieves metadata/abstract excerpts, asks Groq for a cited synthesis, and returns the evidence records. It is not full-text RAG and is not ready for public paid use until authentication, rate limiting, usage accounting and privacy controls are implemented.
+
+## Local checks
+Node.js 20+: `npm test`. Unit tests require no API key.
+
+## Vercel environment
+- `GROQ_API_KEY`: secret.
+- `GROQ_MODEL`: optional; default `llama-3.3-70b-versatile`.
+- `DARE_APP_URL`: canonical HTTPS application origin.
+- `DARE_DSPACE_REPOSITORIES`: optional JSON array of DSpace REST connectors.
+
+Never commit secrets or expose provider keys in browser code. Preserve source provenance and item-level rights: metadata discovery is not permission to redistribute full text.
