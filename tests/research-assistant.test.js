@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validateQuestion,buildEvidence,buildResearchMessages,extractAssistantText,resolveAppOrigins} from "../api/research-assistant.js";
+import {validateQuestion,buildEvidence,buildResearchMessages,extractAssistantText,resolveAppOrigins,isResearchAssistantEnabled} from "../api/research-assistant.js";
 
 test("validates question type and length",()=>{
  assert.equal(validateQuestion(null).ok,false);
@@ -42,4 +42,10 @@ test("production accepts only the canonical HTTPS origin",()=>{
  const origins=resolveAppOrigins({DARE_APP_URL:"https://darelibrary.vercel.app",VERCEL_ENV:"production"});
  assert.equal(origins.base,"https://darelibrary.vercel.app");
  assert.equal(origins.allowed.size,1);
+});
+
+test("Research Assistant is disabled unless explicitly enabled",()=>{
+ assert.equal(isResearchAssistantEnabled({}),false);
+ assert.equal(isResearchAssistantEnabled({DARE_RESEARCH_ASSISTANT_ENABLED:"false"}),false);
+ assert.equal(isResearchAssistantEnabled({DARE_RESEARCH_ASSISTANT_ENABLED:"true"}),true);
 });
