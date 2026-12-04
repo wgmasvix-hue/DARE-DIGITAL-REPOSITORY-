@@ -195,7 +195,7 @@ test("registered DSpace records are normalized with institutional item links",as
      "dc.rights":[{value:"CC BY 4.0"}]
     }
    }}
-  }]}}});
+  }]}}}});
  };
  try{
   const result=await searchDspaceRepositories("food science");
