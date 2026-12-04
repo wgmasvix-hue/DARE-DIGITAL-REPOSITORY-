@@ -1,7 +1,7 @@
 {
   "collection": "DARE African Data Commons",
   "description": "A curated discovery directory of African open-data portals and research data catalogues. DARE links users to authoritative source records; it does not claim ownership of datasets or their licences.",
-  "updated_at": "2026-11-29",
+  "updated_at": "2026-11-30",
   "sources": [
     {
       "id": "openafrica",
@@ -136,6 +136,87 @@
       "url": "https://zenodo.org/records/6464926",
       "access": "Open downloadable dataset",
       "licence": "CC0 stated for dataset; see Zenodo record"
+    },
+    {
+      "id": "world-bank",
+      "name": "World Bank Open Data",
+      "type": "Global development statistics and indicators",
+      "region": "Global · African country series",
+      "country": "All African countries",
+      "topics": [
+        "Economics",
+        "Population",
+        "Agriculture",
+        "Health",
+        "Education",
+        "Climate",
+        "Water",
+        "Energy"
+      ],
+      "description": "Official country and regional indicator series with a public REST API and downloadable CSV/Excel data. DARE's live fallback uses the World Bank Indicators API.",
+      "url": "https://data.worldbank.org/",
+      "api": "https://api.worldbank.org/v2/",
+      "access": "Public indicator metadata and API; check individual source notes and terms",
+      "licence": "Check World Bank data terms and cited source metadata"
+    },
+    {
+      "id": "faostat",
+      "name": "FAOSTAT",
+      "type": "Food and agriculture statistics",
+      "region": "Global · African country series",
+      "country": "All FAO member countries",
+      "topics": [
+        "Agriculture",
+        "Food security",
+        "Crops",
+        "Livestock",
+        "Trade",
+        "Land",
+        "Fisheries"
+      ],
+      "description": "FAO statistical database covering food and agriculture, including country-level series for African countries.",
+      "url": "https://www.fao.org/faostat/en/#home",
+      "api": "https://fenixservices.fao.org/faostat/api/v1/en/data",
+      "access": "Public data portal and API; dataset-specific terms apply",
+      "licence": "Check FAO data policy and dataset metadata"
+    },
+    {
+      "id": "who-gho",
+      "name": "WHO Global Health Observatory",
+      "type": "Global health statistics",
+      "region": "Global · African regional and country data",
+      "country": "WHO member states",
+      "topics": [
+        "Public health",
+        "Mortality",
+        "Disease",
+        "Health systems",
+        "Nutrition"
+      ],
+      "description": "WHO's health data platform with country and regional indicators, including African health statistics.",
+      "url": "https://www.who.int/data/gho",
+      "api": "https://ghoapi.azureedge.net/api",
+      "access": "Public indicator portal and API",
+      "licence": "Check WHO data terms and source attribution"
+    },
+    {
+      "id": "unesco-uis",
+      "name": "UNESCO Institute for Statistics",
+      "type": "Education, science and culture statistics",
+      "region": "Global · African country series",
+      "country": "UNESCO member states",
+      "topics": [
+        "Education",
+        "Literacy",
+        "Research",
+        "Science",
+        "Culture"
+      ],
+      "description": "Internationally comparable education, science, culture and communication statistics, including African country indicators.",
+      "url": "https://uis.unesco.org/",
+      "api": "https://api.uis.unesco.org/",
+      "access": "Public data portal; verify dataset availability and conditions",
+      "licence": "Check UIS data policy and source metadata"
     }
   ]
 }
