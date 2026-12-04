@@ -13,12 +13,12 @@ This increment adds a server-side Groq-backed endpoint, evidence normalization, 
 
 ## Vercel environment
 Set in Project Settings → Environment Variables:
-- `GROQ_API_KEY` (required; secret, server-side only)
+- `DARE_RESEARCH_ASSISTANT_ENABLED` (required to serve requests; set to `true` only after controlled testing and launch safeguards are approved; otherwise endpoint stays disabled)\n- `GROQ_API_KEY` (required; secret, server-side only)
 - `GROQ_MODEL` (optional; default `llama-3.3-70b-versatile`)
 - `DARE_APP_URL` (required; canonical HTTPS origin, e.g. `https://darelibrary.vercel.app`)
 - `DARE_DSPACE_REPOSITORIES` (optional JSON array of public DSpace REST connectors; see `api/repository-registry.js`)
 
-Never commit secrets or use a `NEXT_PUBLIC_` prefix for provider keys.
+For Preview deployments, the API uses Vercel's deployment-specific `VERCEL_URL` for same-deployment discovery calls and allows the canonical `DARE_APP_URL` origin too. Never commit secrets or use a `NEXT_PUBLIC_` prefix for provider keys.
 
 ## Endpoint contract
 Request: `{"question":"What evidence exists on post-harvest losses in Zimbabwe?"}`
@@ -34,7 +34,7 @@ This endpoint does not accept caller-provided prompts, source URLs or chat histo
 
 ## Known limitations / production gates
 - **Authentication:** not implemented. Do not launch publicly as a private/paid service until DSpace-issued identity tokens are verified server-side and mapped to DARE accounts.
-- **Abuse control:** application rate limiting is not yet implemented. Add WAF/shared rate limiting and per-user quotas before public launch.
+- **Abuse control:** application rate limiting is not yet implemented. The endpoint is disabled by default through `DARE_RESEARCH_ASSISTANT_ENABLED`; do not set it to `true` on a public deployment until authentication, WAF/shared rate limiting and per-user quotas are in place.
 - **Usage accounting:** schema exists, but API calls are not written to the database. Do not charge users or promise quotas yet.
 - **Persistence:** schema exists; this endpoint does not save prompts, answers or source snapshots.
 - **Retrieval:** metadata and abstracts only. Full-text RAG needs rights-aware acquisition, parsing, chunking, embeddings, vector retrieval and source-span citations.
