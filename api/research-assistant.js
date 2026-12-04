@@ -129,7 +129,7 @@ export default async function handler(req,res) {
       : {service:"Registered DSpace repositories",status:"unavailable"}
   ];
   if(!evidence.length) return reply(res,200,{answer:"I could not retrieve relevant source records, so I cannot provide a literature-grounded synthesis yet. Try a more specific question or check DARE discovery availability.",sources:[],retrieval,evidenceLevel:"none",model:null});
-  const model=process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+  const model=process.env.GROQ_MODEL || "openai/gpt-oss-20b";
   let response;
   try {
     response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
