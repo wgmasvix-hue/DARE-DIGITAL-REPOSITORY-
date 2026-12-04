@@ -27,7 +27,7 @@ See [docs/RESEARCH-ASSISTANT.md](docs/RESEARCH-ASSISTANT.md). The first endpoint
 Node.js 20+: `npm test`. Unit tests require no API key.
 
 ## Vercel environment
-- `GROQ_API_KEY`: secret.
+- `DARE_RESEARCH_ASSISTANT_ENABLED`: must be `true` to serve requests; disabled by default until authentication and rate limiting are ready.\n- `GROQ_API_KEY`: secret.
 - `GROQ_MODEL`: optional; default `llama-3.3-70b-versatile`.
 - `DARE_APP_URL`: canonical HTTPS application origin.
 - `DARE_DSPACE_REPOSITORIES`: optional JSON array of DSpace REST connectors.
