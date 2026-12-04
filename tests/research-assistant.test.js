@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validateQuestion,buildEvidence,buildResearchMessages,extractAssistantText} from "../api/research-assistant.js";
+import {validateQuestion,buildEvidence,buildResearchMessages,extractAssistantText,resolveAppOrigins} from "../api/research-assistant.js";
 
 test("validates question type and length",()=>{
  assert.equal(validateQuestion(null).ok,false);
@@ -30,4 +30,16 @@ test("prompt requires citations and discloses metadata limitation",()=>{
 test("extracts only string assistant response",()=>{
  assert.equal(extractAssistantText({choices:[{message:{content:"  Summary  "}}]}),"Summary");
  assert.equal(extractAssistantText({choices:[]}),"");
+});
+
+test("uses the current Vercel preview hostname for internal retrieval",()=>{
+ const origins=resolveAppOrigins({DARE_APP_URL:"https://darelibrary.vercel.app",VERCEL_ENV:"preview",VERCEL_URL:"darelibrary-git-feature-wgmasvix.vercel.app"});
+ assert.equal(origins.base,"https://darelibrary-git-feature-wgmasvix.vercel.app");
+ assert.equal(origins.allowed.has("https://darelibrary.vercel.app"),true);
+ assert.equal(origins.allowed.has(origins.base),true);
+});
+test("production accepts only the canonical HTTPS origin",()=>{
+ const origins=resolveAppOrigins({DARE_APP_URL:"https://darelibrary.vercel.app",VERCEL_ENV:"production"});
+ assert.equal(origins.base,"https://darelibrary.vercel.app");
+ assert.equal(origins.allowed.size,1);
 });
