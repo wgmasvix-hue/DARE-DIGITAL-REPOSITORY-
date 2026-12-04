@@ -164,3 +164,15 @@ test("evidence selection balances records across providers",()=>{
 test("uses a configurable model with an affordable Groq default",()=>{
  assert.ok((process.env.GROQ_MODEL||"openai/gpt-oss-20b").length>0);
 });
+
+test("missing Groq secret produces a safe configuration response",async()=>{
+ const old={DARE_APP_URL:process.env.DARE_APP_URL,DARE_RESEARCH_ASSISTANT_ENABLED:process.env.DARE_RESEARCH_ASSISTANT_ENABLED,GROQ_API_KEY:process.env.GROQ_API_KEY,VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_URL:process.env.VERCEL_URL};
+ Object.assign(process.env,{DARE_APP_URL:"https://darelibrary.vercel.app",DARE_RESEARCH_ASSISTANT_ENABLED:"true",VERCEL_ENV:"preview",VERCEL_URL:"dare-preview.example.vercel.app"});
+ delete process.env.GROQ_API_KEY;
+ const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(body){this.body=body;return body;}};
+ try{
+  await researchAssistantHandler({method:"POST",headers:{origin:"https://dare-preview.example.vercel.app"},body:{question:"What evidence exists on food loss?"}},res);
+  assert.equal(res.statusCode,503);
+  assert.match(JSON.parse(res.body).error,/Groq API key missing/);
+ }finally{for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+});
