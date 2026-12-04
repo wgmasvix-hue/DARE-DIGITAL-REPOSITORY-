@@ -104,6 +104,28 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # CLI tools (create administrator, reindex, import/export) share the
+  # same database and assetstore. Only starts when explicitly requested.
+  dspace-cli:
+    image: dspace/dspace-cli:${DSPACE_VERSION:-dspace-10.1}
+    container_name: dare-dspace-cli
+    profiles: ["tools"]
+    depends_on:
+      dspacedb:
+        condition: service_healthy
+      dspacesolr:
+        condition: service_healthy
+    environment:
+      db__P__url: jdbc:postgresql://dare-dspacedb:5432/dspace
+      db__P__username: dspace
+      db__P__password: ${DSPACE_DB_PASSWORD:?Set DSPACE_DB_PASSWORD in .env}
+      solr__P__server: http://dare-dspacesolr:8983/solr
+    volumes:
+      - dspace_assetstore:/dspace/assetstore
+    networks: [dspace_net]
+    security_opt:
+      - no-new-privileges:true
+
   dspace-angular:
     image: dspace/dspace-angular:${DSPACE_UI_VERSION:-dspace-10.1-dist}
     container_name: dare-dspace-angular
@@ -116,10 +138,13 @@ services:
       DSPACE_UI_HOST: ${DSPACE_PUBLIC_HOST:-repository.example.org}
       DSPACE_UI_PORT: ${DSPACE_PUBLIC_PORT:-443}
       DSPACE_UI_NAMESPACE: /
+      DSPACE_UI_BASEURL: ${DSPACE_UI_URL:-https://repository.example.org}
       DSPACE_REST_SSL: ${DSPACE_PUBLIC_SSL:-true}
       DSPACE_REST_HOST: ${DSPACE_PUBLIC_HOST:-repository.example.org}
       DSPACE_REST_PORT: ${DSPACE_PUBLIC_PORT:-443}
       DSPACE_REST_NAMESPACE: /server
+      # SSR requests from Angular must use the backend's internal Docker DNS name.
+      DSPACE_REST_SSRBASEURL: http://dare-dspace:8080/server
     networks: [dspace_net]
     # Host Caddy/Nginx terminates TLS; UI is loopback-only.
     ports:
