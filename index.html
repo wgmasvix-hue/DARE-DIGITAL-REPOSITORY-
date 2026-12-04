@@ -31,7 +31,7 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
     <p id="research-assistant-status" class="research-assistant-status" role="status" aria-live="polite">Answers are grounded in retrieved metadata and abstract excerpts. Full-text access is not implied.</p>
     <div id="research-assistant-answer" class="research-assistant-answer" hidden>
       <h3>Research synthesis</h3><div id="research-assistant-answer-text" class="research-answer-text"></div>
-      <div class="research-output-actions"><button type="button" id="research-copy-answer">Copy answer</button><button type="button" id="research-export-bibtex" disabled>Export BibTeX</button><span id="research-output-status" role="status" aria-live="polite"></span></div>
+      <div class="research-output-actions"><button type="button" id="research-copy-answer">Copy answer</button><button type="button" id="research-export-bibtex" disabled>Export BibTeX</button><button type="button" id="research-export-ris" disabled>Export RIS</button><span id="research-output-status" role="status" aria-live="polite"></span></div>
       <div class="research-source-heading"><h3>Sources retrieved</h3><span id="research-assistant-evidence"></span></div>
       <div id="research-assistant-sources" class="research-assistant-sources"></div>
     </div>
@@ -559,6 +559,7 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
       const evidenceLabel=document.getElementById('research-assistant-evidence');
       const copyAnswerButton=document.getElementById('research-copy-answer');
       const exportBibtexButton=document.getElementById('research-export-bibtex');
+      const exportRisButton=document.getElementById('research-export-ris');
       const outputStatus=document.getElementById('research-output-status');
       let latestSources=[];
       copyAnswerButton.addEventListener('click',async()=>{
@@ -582,6 +583,25 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
         link.href=url;link.download='dare-references.bib';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
         outputStatus.textContent='BibTeX export prepared for '+latestSources.length+' source records.';
       });
+      exportRisButton.addEventListener('click',()=>{
+        if(!latestSources.length)return;
+        const nl=String.fromCharCode(10),cr=String.fromCharCode(13);
+        const cleanRis=value=>String(value||'').replaceAll(nl,' ').replaceAll(cr,' ').trim();
+        const entries=latestSources.map(source=>{
+          const rows=['TY  - GEN','TI  - '+cleanRis(source.title)];
+          (source.authors||[]).forEach(author=>rows.push('AU  - '+cleanRis(author)));
+          if(source.year)rows.push('PY  - '+cleanRis(source.year));
+          if(source.doi)rows.push('DO  - '+cleanRis(String(source.doi).replace('https://doi.org/','').replace('http://doi.org/','')));
+          if(source.url)rows.push('UR  - '+cleanRis(source.url));
+          rows.push('N1  - DARE source marker [S'+source.id+']; '+cleanRis(source.source||'Scholarly record'));
+          rows.push('ER  -');
+          return rows.join(nl);
+        });
+        const blob=new Blob([entries.join(nl+nl)+nl],{type:'application/x-research-info-systems;charset=utf-8'});
+        const url=URL.createObjectURL(blob),link=document.createElement('a');
+        link.href=url;link.download='dare-references.ris';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+        outputStatus.textContent='RIS export prepared for '+latestSources.length+' source records.';
+      });
       researchForm.addEventListener('submit',async event=>{
         event.preventDefault();
         const question=questionField.value.trim();
@@ -594,6 +614,11 @@ footer{border-top:1px solid #ffffff12;padding:30px 5vw 38px;margin-top:65px;colo
           const payload=await response.json();
           if(!response.ok)throw new Error(payload.error||'Research Assistant request failed.');
           const sources=Array.isArray(payload.sources)?payload.sources:[];
+          latestSources=sources;
+          exportBibtexButton.disabled=sources.length===0;
+          exportRisButton.disabled=sources.length===0;
+          copyAnswerButton.disabled=!payload.answer;
+          outputStatus.textContent='';
           // Render only verified source markers as links; never inject model HTML.
           answerText.replaceChildren();
           const sourceIds=new Set(sources.map(source=>String(source.id)));
