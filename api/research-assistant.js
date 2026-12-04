@@ -147,6 +147,13 @@ export default async function handler(req,res) {
     "Citation check: the model did not return a verifiable source marker. Treat the synthesis below as unverified until each claim is checked against the retrieved records.\\n\\n"+citationCheck.answer;
   return reply(res,200,{
     answer:finalAnswer,citationCheck:{validSourceIds:citationCheck.citedSourceIds,invalidMarkersRemoved:citationCheck.invalidMarkers.length,hasVerifiableCitations:citationCheck.hasCitations},sources:evidence.map(({id,title,url,authors,year,source,doi,rights,description})=>({id,title,url,authors,year,source,doi,rights,excerpt:description})),
-    retrieval,evidenceLevel:evidence.some(x=>x.description)?"metadata-and-abstract-excerpts":"metadata-only",model,generatedAt:new Date().toISOString()
+    retrieval,evidenceLevel:evidence.some(x=>x.description)?"metadata-and-abstract-excerpts":"metadata-only",
+    model:completion.model||model,
+    usage:completion.usage?{
+      inputTokens:Number(completion.usage.prompt_tokens||0),
+      outputTokens:Number(completion.usage.completion_tokens||0),
+      totalTokens:Number(completion.usage.total_tokens||0)
+    }:null,
+    generatedAt:new Date().toISOString()
   });
 }
