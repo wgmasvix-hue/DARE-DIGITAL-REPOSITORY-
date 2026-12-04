@@ -44,7 +44,7 @@ Install Docker Engine using the official instructions for your Linux distributio
    Put the generated value in `DSPACE_DB_PASSWORD`. Set the real hostname in `DSPACE_PUBLIC_HOST`, `DSPACE_UI_URL` and `DSPACE_REST_URL`. Do not use the example hostname.
 3. Start the stack:
    ```bash
-   ./install.sh
+   bash install.sh
    docker compose ps
    docker compose logs -f --tail=100
    ```
@@ -64,7 +64,7 @@ Install Docker Engine using the official instructions for your Linux distributio
 
 Run:
 ```bash
-./backup.sh
+bash backup.sh
 ```
 The script exports a PostgreSQL custom-format dump and the complete assetstore. Copy backups off-server, encrypt them, retain multiple generations, and test restoration on a separate host. Solr indexes are rebuildable; PostgreSQL metadata and assetstore files are not interchangeable and both must be preserved.
 
