@@ -21,7 +21,7 @@ DARE is an African research and knowledge platform. The digital library and sour
 - `tests/`: automated tests.
 
 ## Research Assistant
-See [docs/RESEARCH-ASSISTANT.md](docs/RESEARCH-ASSISTANT.md). The first endpoint retrieves metadata/abstract excerpts, asks Groq for a cited synthesis, and returns the evidence records. It is not full-text RAG and is not ready for public paid use until authentication, rate limiting, usage accounting and privacy controls are implemented.
+See [docs/RESEARCH-ASSISTANT.md](docs/RESEARCH-ASSISTANT.md). The first endpoint retrieves metadata/abstract excerpts from shared federated-discovery services, asks Groq for a cited synthesis, validates citation markers against returned source IDs, and returns the evidence records. It is not full-text RAG and is not ready for public paid use until authentication, rate limiting, usage accounting and privacy controls are implemented.
 
 ## Local checks
 Node.js 20+: `npm test`. Unit tests require no API key.
