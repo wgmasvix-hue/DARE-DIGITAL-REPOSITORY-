@@ -8,12 +8,12 @@ This increment adds a server-side Groq-backed endpoint, evidence normalization, 
 2. API validates method, question length, canonical HTTPS origin and required secrets.
 3. API calls the shared DARE federated-discovery and registered-DSpace service modules directly in parallel (no protected-preview self-fetch).
 4. It normalizes and deduplicates source records; records without HTTP(S) links are discarded.
-5. Bounded metadata/abstract excerpts are sent to Groq with source-marker citation instructions.
+5. If Groq is configured, bounded metadata/abstract excerpts are sent to Groq with source-marker citation instructions. If not, the API returns the retrieved records in transparent discovery-only mode without fabricating an AI answer.
 6. Response includes answer, numbered source records, retrieval health and evidence-level label.
 
 ## Vercel environment
 Set in Project Settings → Environment Variables:
-- `DARE_RESEARCH_ASSISTANT_ENABLED` (required to serve requests; set to `true` only after controlled testing and launch safeguards are approved; otherwise endpoint stays disabled)\n- `GROQ_API_KEY` (required; secret, server-side only)
+- `DARE_RESEARCH_ASSISTANT_ENABLED` (required to serve requests; set to `true` only after controlled testing and launch safeguards are approved; otherwise endpoint stays disabled)\n- `GROQ_API_KEY` (required for AI synthesis; secret, server-side only). Without it, the endpoint remains useful in discovery-only mode and clearly says no AI synthesis was generated.
 - `GROQ_MODEL` (optional; default `openai/gpt-oss-20b`)
 - `DARE_APP_URL` (required; canonical HTTPS origin, e.g. `https://darelibrary.vercel.app`)
 - `DARE_DSPACE_REPOSITORIES` (optional JSON array of public DSpace REST connectors; see `api/repository-registry.js`)
