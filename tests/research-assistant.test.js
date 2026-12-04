@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {validateQuestion,buildEvidence,buildResearchMessages,extractAssistantText,resolveAppOrigins,isResearchAssistantEnabled,validateCitationMarkers} from "../api/research-assistant.js";
+import {searchRepositoryRecords} from "../api/repository-search.js";
+import {searchDspaceRepositories} from "../api/dspace-search.js";
 
 test("validates question type and length",()=>{
  assert.equal(validateQuestion(null).ok,false);
@@ -61,4 +63,43 @@ test("citation validation only permits source IDs actually returned",()=>{
 test("citation validation flags answers without source markers",()=>{
  const checked=validateCitationMarkers("A general summary with no references.",[{id:1}]);
  assert.equal(checked.hasCitations,false);
+});
+
+test("federated discovery returns normalized records and provider health",async()=>{
+ const originalFetch=globalThis.fetch;
+ globalThis.fetch=async url=>{
+  const u=String(url);
+  if(u.includes("api.openalex.org")) return Response.json({results:[{
+   title:"Food loss study",doi:"https://doi.org/10.1234/example",publication_year:2024,
+   authorships:[{author:{display_name:"A Researcher"}}],
+   primary_location:{landing_page_url:"https://example.org/paper"},
+   open_access:{is_oa:true},cited_by_count:4,
+   abstract_inverted_index:{Food:[0],loss:[1],matters:[2]}
+  }]});
+  if(u.includes("repository.africarxiv.org")) return Response.json({_embedded:{searchResult:{_embedded:{objects:[]}}}});
+  if(u.includes("zenodo.org")) return Response.json({hits:{hits:[]}});
+  if(u.includes("api.datacite.org")) return Response.json({data:[]});
+  if(u.includes("api.crossref.org")) return Response.json({message:{items:[]}});
+  throw new Error("Unexpected discovery host");
+ };
+ try {
+  const result=await searchRepositoryRecords("food loss");
+  assert.equal(result.count,1);
+  assert.equal(result.results[0].title,"Food loss study");
+  assert.equal(result.results[0].description,"Food loss matters");
+  assert.equal(result.providers.length,5);
+  assert.equal(result.providers.filter(x=>x.status==="ok").length,5);
+ } finally { globalThis.fetch=originalFetch; }
+});
+test("DSpace bridge reports an explicit unconfigured state instead of failing",async()=>{
+ const old=process.env.DARE_DSPACE_REPOSITORIES;
+ delete process.env.DARE_DSPACE_REPOSITORIES;
+ try {
+  const result=await searchDspaceRepositories("food security");
+  assert.equal(result.count,0);
+  assert.match(result.message,/No DSpace repositories are configured/);
+ } finally {
+  if(old===undefined) delete process.env.DARE_DSPACE_REPOSITORIES;
+  else process.env.DARE_DSPACE_REPOSITORIES=old;
+ }
 });
