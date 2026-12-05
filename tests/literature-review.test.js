@@ -6,11 +6,13 @@ import {dirname,resolve} from "node:path";
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const html=readFileSync(resolve(root,"literature-review.html"),"utf8");
-const script=html.match(/<script>([\\s\\S]*?)<\\/script>/i);
+const scriptStart=html.indexOf("<script>");
+const scriptEnd=html.indexOf("</script>",scriptStart);
+const script=scriptStart>=0&&scriptEnd>scriptStart?html.slice(scriptStart+8,scriptEnd):null;
 
 test("Literature Review Studio has a valid inline application script",()=>{
  assert.ok(script,"Expected the Literature Review Studio application script");
- assert.doesNotThrow(()=>new Function(script[1]));
+ assert.doesNotThrow(()=>new Function(script));
 });
 
 test("matrix captures discipline-independent research appraisal fields",()=>{
@@ -23,15 +25,15 @@ test("matrix captures discipline-independent research appraisal fields",()=>{
 });
 
 test("source URL validation rejects non-HTTP protocols",()=>{
- assert.match(script[1],/\["http:","https:"\]/);
- assert.match(script[1],/Enter a valid HTTP\(S\) source URL/);
+ assert.ok(script.includes('["http:","https:"]'));
+ assert.ok(script.includes("Enter a valid HTTP(S) source URL"));
 });
 
 test("review matrix supports local draft persistence and portable exports",()=>{
- assert.match(script[1],/localStorage\.getItem\(KEY\)/);
- assert.match(script[1],/localStorage\.setItem\(KEY/);
- assert.match(script[1],/dare-literature-matrix\.csv/);
- assert.match(script[1],/dare-literature-review\.md/);
+ assert.ok(script.includes("localStorage.getItem(KEY)"));
+ assert.ok(script.includes("localStorage.setItem(KEY"));
+ assert.ok(script.includes("dare-literature-matrix.csv"));
+ assert.ok(script.includes("dare-literature-review.md"));
 });
 
 test("AI-extracted information is not falsely presented as verified",()=>{
