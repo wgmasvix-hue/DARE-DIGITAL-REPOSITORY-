@@ -34,6 +34,10 @@
 <header class="top"><div class="mobilebrand"><button class="btn tiny hamb" id="menu-home">←</button> DARE</div><div class="crumb" id="breadcrumb">Your workspace / Overview</div><div class="topright"><span class="pill">PERSONAL WORKSPACE</span><div class="avatar" id="user-avatar">R</div></div></header>
 <div class="mobile-nav" id="mobile-nav"><button class="active" data-view="overview">Overview</button><button data-view="research">Research AI</button><button data-view="library">My Library</button><button data-view="projects">Projects</button><button data-view="notes">Notes</button><button data-view="citations">Citations</button></div>
 <div class="content">
+<section class="card" id="auth-panel" style="margin-bottom:18px">
+ <div class="cardhead"><div><div class="eyebrow">Your DARE identity</div><h2 style="margin:5px 0">Sign in with your DSpace account</h2><p class="muted" style="margin:4px 0;font-size:12px">Your DSpace account remains the source of identity. Your workspace data will load from DARE cloud storage when configured.</p></div><span class="pill" id="auth-state">NOT SIGNED IN</span></div>
+ <form id="login-form" class="grid two"><div class="field"><label for="login-email">Email</label><input id="login-email" type="email" autocomplete="username" required maxlength="320" placeholder="Your DSpace email"></div><div class="field"><label for="login-password">Password</label><input id="login-password" type="password" autocomplete="current-password" required maxlength="1024" placeholder="Your DSpace password"></div><div><button class="btn primary" id="login-submit">Sign in securely</button> <button class="btn ghost" type="button" id="logout-button" hidden>Sign out</button><span id="login-status" class="muted" role="status" style="font-size:12px;margin-left:8px">Sign in to connect your workspace.</span></div></form>
+</section>
 <section class="view active" id="view-overview">
 <div class="heading"><div><div class="eyebrow">Your academic life, connected</div><h1>Good to have you here.</h1><p>Your ideas, sources, projects and next steps — together in one place.</p></div><button class="btn primary" data-go="research">✧ Start researching</button></div>
 <div class="grid stats">
@@ -78,7 +82,7 @@
 <div class="heading"><div><div class="eyebrow">Give credit. Stay organised.</div><h1>Citation Desk</h1><p>Create a clean reference entry from a DOI or publication details. Always verify the metadata against the original publication.</p></div></div>
 <div class="grid two"><div class="card"><div class="cardhead"><h2>Build a reference</h2></div><form id="citation-form"><div class="field"><label for="cite-authors">Author(s)</label><input id="cite-authors" placeholder="Surname, A. B.; Surname, C."></div><div class="field"><label for="cite-year">Year</label><input id="cite-year" placeholder="2025"></div><div class="field"><label for="cite-title">Title</label><input id="cite-title" required placeholder="Title of the article or book"></div><div class="field"><label for="cite-source">Journal / Publisher</label><input id="cite-source" placeholder="Journal name or publisher"></div><div class="field"><label for="cite-doi">DOI or URL</label><input id="cite-doi" placeholder="https://doi.org/..."></div><button class="btn primary">Generate APA-style reference</button></form><p class="footnote">This is a formatting aid, not a metadata verification service.</p></div><div class="card"><div class="cardhead"><h2>Generated reference</h2><button class="btn tiny" id="copy-citation">Copy</button></div><div id="citation-output" class="empty">Complete the details to generate a reference.</div><div style="margin-top:14px"><button class="btn" id="save-citation">Save to notes</button></div></div></div>
 </section>
-<p class="footnote">Your workspace data currently stays in this browser on this device. Cross-device sync, DSpace identity, institutional accounts and cloud backups require the next backend integration phase. Do not use this local workspace as the only copy of important research.</p>
+<p class="footnote" id="storage-footnote">Until cloud storage is configured and connected, changes remain on this device. Do not use this as the only copy of important research.</p>
 </div>
 </main>
 </div>
@@ -86,7 +90,24 @@
 const KEY="dare.workspace.v1";
 const fresh=()=>({tasks:[],projects:[],notes:[],resources:[],citations:[]});
 let state;try{state={...fresh(),...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{state=fresh()}
-let lastAnswer="",lastCitation="";
+let lastAnswer="",lastCitation="",dspaceToken=null,remoteReady=false;
+const apiHeaders=()=>({"Content-Type":"application/json","Authorization":"Bearer "+dspaceToken});
+async function apiCall(path,options={}){const r=await fetch(path,{...options,headers:{...apiHeaders(),...(options.headers||{})},cache:"no-store"});const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||"Workspace request failed ("+r.status+")");return data}
+async function connectWorkspace(token){
+ const s=await fetch("/api/workspace-session",{method:"POST",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+ const session=await s.json().catch(()=>({}));if(!s.ok)throw Error(session.error||"Could not verify DSpace identity.");
+ dspaceToken=token;
+ const [projects,notes,tasks,resources]=await Promise.all(["projects","notes","tasks","resources"].map(type=>apiCall("/api/workspace?type="+type)));
+ state.projects=(projects.items||[]).map(p=>({id:p.id,title:p.title,description:p.research_question||"",progress:p.status==="completed"?100:0,created:new Date(p.created_at).toLocaleDateString(),_remote:true}));
+ state.notes=(notes.items||[]).map(n=>({id:n.id,title:n.title,body:n.body,date:new Date(n.created_at).toLocaleDateString(),project:"",_remote:true}));
+ state.tasks=(tasks.items||[]).map(t=>({id:t.id,text:t.title,done:t.status==="done",_remote:true}));
+ state.resources=(resources.items||[]).map(r=>({id:r.id,title:r.title,url:r.resource_url,authors:Array.isArray(r.authors)?r.authors.join(", "):"",year:r.publication_year||"",source:r.provider||"Scholarly source",_remote:true}));
+ remoteReady=true;$("auth-state").textContent="CONNECTED";$("auth-state").style.color="var(--green)";$("login-status").textContent="Signed in · cloud workspace connected";$("login-password").value="";$("logout-button").hidden=false;$("login-submit").hidden=true;$("storage-footnote").textContent="Cloud workspace connected. Your DSpace identity is verified for each saved workspace request.";
+ $("save-state").textContent="Cloud workspace connected";render();
+}
+$("login-form").addEventListener("submit",async e=>{e.preventDefault();const btn=$("login-submit");btn.disabled=true;$("login-status").textContent="Verifying with DSpace…";try{const r=await fetch("/api/dspace-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("login-email").value.trim(),password:$("login-password").value})});const data=await r.json();if(!r.ok)throw Error(data.error||"Sign-in failed.");await connectWorkspace(data.token)}catch(err){dspaceToken=null;remoteReady=false;$("login-status").textContent=err.message}finally{btn.disabled=false}});
+$("logout-button").addEventListener("click",()=>{dspaceToken=null;remoteReady=false;$("auth-state").textContent="SIGNED OUT";$("login-status").textContent="Signed out. Your current device copy remains available."; $("logout-button").hidden=true;$("login-submit").hidden=false;$("storage-footnote").textContent="Signed out: changes remain on this device until you sign in again.";});
+
 const $=id=>document.getElementById(id);
 const safeHref=v=>{try{const u=new URL(String(v||""),location.origin);return ["https:","http:"].includes(u.protocol)?u.href:""}catch{return ""}};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

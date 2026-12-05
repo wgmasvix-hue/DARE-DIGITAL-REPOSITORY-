@@ -17,8 +17,10 @@ test("workspace integrates the existing DARE discovery and research APIs",()=>{
 });
 test("workspace explains local-only persistence and backend integration boundary",()=>{
  assert.match(html,/localStorage/);
- assert.match(html,/Cross-device sync/);
- assert.match(html,/cloud backups require the next backend integration phase/);
+ assert.match(html,/Until cloud storage is configured and connected/);
+ assert.match(html,/Sign in with your DSpace account/);
+ assert.match(html,/\/api\/workspace-session/);
+ assert.match(html,/\/api\/dspace-login/);
 });
 test("workspace sanitizes source URLs before rendering links",()=>{
  assert.match(html,/const safeHref=/);
