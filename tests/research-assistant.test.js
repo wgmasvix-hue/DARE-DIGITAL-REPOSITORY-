@@ -109,43 +109,26 @@ test("DSpace bridge reports an explicit unconfigured state instead of failing",a
  }
 });
 
-test("Research Assistant POST returns a source-checked Groq answer",async()=>{
- const oldFetch=globalThis.fetch;
- const oldEnv={DARE_APP_URL:process.env.DARE_APP_URL,DARE_RESEARCH_ASSISTANT_ENABLED:process.env.DARE_RESEARCH_ASSISTANT_ENABLED,GROQ_API_KEY:process.env.GROQ_API_KEY,VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_URL:process.env.VERCEL_URL,DARE_DSPACE_REPOSITORIES:process.env.DARE_DSPACE_REPOSITORIES};
- Object.assign(process.env,{DARE_APP_URL:"https://darelibrary.vercel.app",DARE_RESEARCH_ASSISTANT_ENABLED:"true",GROQ_API_KEY:"test-only-key",VERCEL_ENV:"preview",VERCEL_URL:"dare-preview.example.vercel.app",DARE_DSPACE_REPOSITORIES:"[]"});
- globalThis.fetch=async (url,options={})=>{
-  const u=String(url);
-  if(u.includes("api.openalex.org"))return Response.json({results:[{
-   title:"Postharvest evidence",doi:"https://doi.org/10.1000/test",publication_year:2024,
-   authorships:[{author:{display_name:"Test Author"}}],
-   primary_location:{landing_page_url:"https://example.org/record"},
-   abstract_inverted_index:{Postharvest:[0],losses:[1],matter:[2]}
-  }]});
-  if(u.includes("repository.africarxiv.org"))return Response.json({_embedded:{searchResult:{_embedded:{objects:[]}}}});
-  if(u.includes("zenodo.org"))return Response.json({hits:{hits:[]}});
-  if(u.includes("api.datacite.org"))return Response.json({data:[]});
-  if(u.includes("api.crossref.org"))return Response.json({message:{items:[]}});
-  if(u.includes("api.groq.com"))return Response.json({model:"openai/gpt-oss-20b",usage:{prompt_tokens:120,completion_tokens:80,total_tokens:200},choices:[{message:{content:"The retrieved record discusses postharvest losses [S1]."}}]});
-  throw new Error("Unexpected URL "+u);
- };
+test("Research Assistant refuses unauthenticated AI requests before discovery or Groq",async()=>{
+ const old={DARE_APP_URL:process.env.DARE_APP_URL,DARE_RESEARCH_ASSISTANT_ENABLED:process.env.DARE_RESEARCH_ASSISTANT_ENABLED,DSPACE_API_URL:process.env.DSPACE_API_URL,DATABASE_URL:process.env.DATABASE_URL,VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_URL:process.env.VERCEL_URL};
+ Object.assign(process.env,{DARE_APP_URL:"https://darelibrary.vercel.app",DARE_RESEARCH_ASSISTANT_ENABLED:"true",DSPACE_API_URL:"https://dspace.example.org/server",DATABASE_URL:"postgres://test.invalid/db",VERCEL_ENV:"preview",VERCEL_URL:"dare-preview.example.vercel.app"});
+ const originalFetch=globalThis.fetch;let externalCalls=0;
+ globalThis.fetch=async()=>{externalCalls++;throw new Error("Unauthenticated request must not call external services");};
  const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(body){this.body=body;return body;}};
  try{
   await researchAssistantHandler({method:"POST",headers:{origin:"https://dare-preview.example.vercel.app"},body:{question:"What evidence exists on postharvest losses?"}},res);
-  const payload=JSON.parse(res.body);
-  assert.equal(res.statusCode,200);
-  assert.equal(payload.sources.length,1);
-  assert.equal(payload.citationCheck.hasVerifiableCitations,true);
-  assert.equal(payload.usage.totalTokens,200);
-  assert.equal(payload.model,"openai/gpt-oss-20b");
-  assert.match(payload.answer,/\[S1\]/);
+  assert.equal(res.statusCode,401);
+  assert.match(JSON.parse(res.body).error,/bearer token/i);
+  assert.equal(externalCalls,0);
  }finally{
-  globalThis.fetch=oldFetch;
-  for(const [key,value] of Object.entries(oldEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}
+  globalThis.fetch=originalFetch;
+  for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}
  }
 });
+
 test("Research Assistant rejects browser origins outside the allowlist",async()=>{
- const old={DARE_APP_URL:process.env.DARE_APP_URL,VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_URL:process.env.VERCEL_URL};
- Object.assign(process.env,{DARE_APP_URL:"https://darelibrary.vercel.app",VERCEL_ENV:"preview",VERCEL_URL:"dare-preview.example.vercel.app"});
+ const old={DARE_APP_URL:process.env.DARE_APP_URL,VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_URL:process.env.VERCEL_URL,DSPACE_API_URL:process.env.DSPACE_API_URL,DATABASE_URL:process.env.DATABASE_URL};
+ Object.assign(process.env,{DARE_APP_URL:"https://darelibrary.vercel.app",VERCEL_ENV:"preview",VERCEL_URL:"dare-preview.example.vercel.app",DSPACE_API_URL:"https://dspace.example.org/server",DATABASE_URL:"postgres://test.invalid/db"});
  const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(body){this.body=body;return body;}};
  try{
   await researchAssistantHandler({method:"POST",headers:{origin:"https://attacker.example"},body:{question:"What evidence exists?"}},res);
@@ -170,31 +153,15 @@ test("uses a configurable model with an affordable Groq default",()=>{
  assert.ok((process.env.GROQ_MODEL||"openai/gpt-oss-20b").length>0);
 });
 
-test("missing Groq secret returns transparent discovery-only results",async()=>{
- const old={DARE_APP_URL:process.env.DARE_APP_URL,DARE_RESEARCH_ASSISTANT_ENABLED:process.env.DARE_RESEARCH_ASSISTANT_ENABLED,GROQ_API_KEY:process.env.GROQ_API_KEY,VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_URL:process.env.VERCEL_URL,DARE_DSPACE_REPOSITORIES:process.env.DARE_DSPACE_REPOSITORIES};
- Object.assign(process.env,{DARE_APP_URL:"https://darelibrary.vercel.app",DARE_RESEARCH_ASSISTANT_ENABLED:"true",VERCEL_ENV:"preview",VERCEL_URL:"dare-preview.example.vercel.app",DARE_DSPACE_REPOSITORIES:"[]"});
+test("Research Assistant requires DSpace authentication even when Groq is not configured",async()=>{
+ const old={DARE_APP_URL:process.env.DARE_APP_URL,DARE_RESEARCH_ASSISTANT_ENABLED:process.env.DARE_RESEARCH_ASSISTANT_ENABLED,DSPACE_API_URL:process.env.DSPACE_API_URL,DATABASE_URL:process.env.DATABASE_URL,GROQ_API_KEY:process.env.GROQ_API_KEY,VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_URL:process.env.VERCEL_URL};
+ Object.assign(process.env,{DARE_APP_URL:"https://darelibrary.vercel.app",DARE_RESEARCH_ASSISTANT_ENABLED:"true",DSPACE_API_URL:"https://dspace.example.org/server",DATABASE_URL:"postgres://test.invalid/db",VERCEL_ENV:"preview",VERCEL_URL:"dare-preview.example.vercel.app"});
  delete process.env.GROQ_API_KEY;
- const originalFetch=globalThis.fetch;
- globalThis.fetch=async url=>{
-  const u=String(url);
-  if(u.includes("api.openalex.org"))return Response.json({results:[{title:"Evidence record",doi:"https://doi.org/10.1000/record",publication_year:2024,primary_location:{landing_page_url:"https://example.org/record"},abstract_inverted_index:{Food:[0],loss:[1]}}]});
-  if(u.includes("repository.africarxiv.org"))return Response.json({_embedded:{searchResult:{_embedded:{objects:[]}}}});
-  if(u.includes("zenodo.org"))return Response.json({hits:{hits:[]}});
-  if(u.includes("api.datacite.org"))return Response.json({data:[]});
-  if(u.includes("api.crossref.org"))return Response.json({message:{items:[]}});
-  throw new Error("Unexpected URL "+u);
- };
  const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(body){this.body=body;return body;}};
  try{
   await researchAssistantHandler({method:"POST",headers:{origin:"https://dare-preview.example.vercel.app"},body:{question:"What evidence exists on food loss?"}},res);
-  const payload=JSON.parse(res.body);
-  assert.equal(res.statusCode,200);
-  assert.equal(payload.aiStatus,"not_configured");
-  assert.equal(payload.sources.length,1);
-  assert.match(payload.answer,/No AI-generated literature conclusions/);
-  assert.equal(payload.model,null);
+  assert.equal(res.statusCode,401);
  }finally{
-  globalThis.fetch=originalFetch;
   for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}
  }
 });

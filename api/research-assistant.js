@@ -1,6 +1,7 @@
 // Evidence-grounded DARE Research Assistant. Groq is called server-side only.
 import { searchRepositoryRecords } from "./repository-search.js";
 import { searchDspaceRepositories } from "./dspace-search.js";
+import { verify as verifyDspaceUser } from "./workspace.js";
 export function validateQuestion(value) {
   if (typeof value !== "string") return { ok: false, error: "Question must be text." };
   const question = value.replace(/\s+/g, " ").trim();
@@ -109,6 +110,7 @@ export default async function handler(req,res) {
   let origins; try { origins=resolveAppOrigins(); } catch(e) { return reply(res,503,{error:e.message}); }
   if(req.headers.origin && !origins.allowed.has(req.headers.origin)) return reply(res,403,{error:"Origin not allowed."});
   if(!isResearchAssistantEnabled()) return reply(res,503,{error:"Research Assistant is not enabled on this deployment yet."});
+  let identity; try { identity=await verifyDspaceUser(req); } catch(e) { return reply(res,e.status||502,{error:e.status?e.message:"Could not verify your DSpace identity."}); }
   const checked=validateQuestion(req.body?.question);
   if(!checked.ok) return reply(res,400,{error:checked.error});
   // Call the shared discovery services directly. Do not fetch this protected
@@ -138,6 +140,18 @@ export default async function handler(req,res) {
     retrieval,evidenceLevel:evidence.some(x=>x.description)?"metadata-and-abstract-excerpts":"metadata-only",model:null,usage:null,
     generatedAt:new Date().toISOString()
   });
+  // Atomically reserve one of 20 daily AI requests for this verified DSpace user.
+  // The database constraint prevents concurrent requests bypassing the daily limit.
+  let usage;
+  try {
+    usage=await identity.sql`INSERT INTO dare_ai_daily_usage(user_id,feature,usage_date,requests,tokens_used)
+      VALUES (\${identity.userId},'research_assistant',CURRENT_DATE,1,0)
+      ON CONFLICT(user_id,feature,usage_date) DO UPDATE
+      SET requests=dare_ai_daily_usage.requests+1,updated_at=now()
+      WHERE dare_ai_daily_usage.requests<20
+      RETURNING requests`;
+  } catch { return reply(res,503,{error:"AI usage accounting is unavailable. Please retry later."}); }
+  if(!usage.length) return reply(res,429,{error:"You have reached today's Research Assistant limit of 20 requests. Try again tomorrow."});
   const model=process.env.GROQ_MODEL || "openai/gpt-oss-20b";
   let response;
   try {
@@ -151,6 +165,15 @@ export default async function handler(req,res) {
   let completion; try { completion=await response.json(); } catch { return reply(res,502,{error:"The AI provider returned an invalid response."}); }
   const answer=extractAssistantText(completion);
   if(!answer) return reply(res,502,{error:"The AI provider returned an empty answer."});
+  try {
+    const used=completion.usage||{};
+    await identity.sql`UPDATE dare_ai_daily_usage SET
+      tokens_used=tokens_used+\${Number(used.total_tokens||0)},
+      input_tokens=input_tokens+\${Number(used.prompt_tokens||0)},
+      output_tokens=output_tokens+\${Number(used.completion_tokens||0)},
+      updated_at=now()
+      WHERE user_id=\${identity.userId} AND feature='research_assistant' AND usage_date=CURRENT_DATE`;
+  } catch { return reply(res,503,{error:"The AI response was generated but usage accounting could not be completed. Contact DARE support before retrying."}); }
   const citationCheck=validateCitationMarkers(answer,evidence);
   const finalAnswer=citationCheck.hasCitations ? citationCheck.answer :
     "Citation check: the model did not return a verifiable source marker. Treat the synthesis below as unverified until each claim is checked against the retrieved records.\\n\\n"+citationCheck.answer;
