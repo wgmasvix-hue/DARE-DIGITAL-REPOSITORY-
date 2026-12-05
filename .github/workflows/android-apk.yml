@@ -7,6 +7,9 @@ on:
     paths:
       - "android/**"
       - ".github/workflows/android-apk.yml"
+  pull_request:
+    branches:
+      - dare/literature-review-studio-v1-20261205
   workflow_dispatch:
 
 permissions:
