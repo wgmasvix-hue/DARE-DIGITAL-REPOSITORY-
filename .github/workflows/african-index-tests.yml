@@ -1,0 +1,30 @@
+name: African Research Index code validation
+on:
+  push:
+    branches:
+      - dare/research-assistant-v1-20261204
+    paths:
+      - scripts/ingest_openalex_africa.py
+      - tests/test_openalex_africa_ingest.py
+      - database/migrations/002_african_research_index.sql
+      - .github/workflows/african-index-tests.yml
+  pull_request:
+    paths:
+      - scripts/ingest_openalex_africa.py
+      - tests/test_openalex_africa_ingest.py
+      - database/migrations/002_african_research_index.sql
+      - .github/workflows/african-index-tests.yml
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile ingestion code
+        run: python -m py_compile scripts/ingest_openalex_africa.py tests/test_openalex_africa_ingest.py
+      - name: Run ingestion unit tests
+        run: python -m unittest discover -s tests -p "test_openalex_africa_ingest.py" -v

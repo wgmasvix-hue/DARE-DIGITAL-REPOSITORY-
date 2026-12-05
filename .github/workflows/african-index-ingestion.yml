@@ -1,0 +1,33 @@
+name: DARE African Research Index ingestion
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type INGEST-AFRICA to run the resumable OpenAlex import"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: dare-african-index-ingestion
+  cancel-in-progress: false
+jobs:
+  ingest-openalex:
+    if: ${{ inputs.confirm == 'INGEST-AFRICA' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: pip install "psycopg[binary]>=3.2,<4"
+      - name: Validate ingestion normalisation
+        run: python -m unittest discover -s tests -p "test_openalex_africa_ingest.py" -v
+      - name: Run resumable country-partitioned OpenAlex ingestion
+        env:
+          DATABASE_URL: ${{ secrets.DARE_INDEX_DATABASE_URL }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          OPENALEX_MAILTO: ${{ secrets.OPENALEX_MAILTO }}
+        run: python scripts/ingest_openalex_africa.py

@@ -56,20 +56,15 @@ async function searchOne(repository, query, size) {
   if (!Array.isArray(objects)) throw new Error("Unrecognised DSpace discovery response");
   return objects.map(hit => normalize(hit, repository));
 }
-export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
-  if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
-  const query = clean(String(req.query.q || "")).slice(0, 180);
-  if (query.length < 2) return res.status(400).json({ error: "Enter at least two characters." });
+export async function searchDspaceRepositories(query, requestedId = "") {
+  const normalized = clean(String(query || "")).slice(0, 180);
+  if (normalized.length < 2) throw new Error("Enter at least two characters.");
   const configured = repositories();
-  const requestedId = clean(String(req.query.repository || ""));
   const targets = requestedId ? configured.filter(r => r.id === requestedId) : configured;
-  if (requestedId && !targets.length) return res.status(404).json({ error: "Repository is not registered." });
-  if (!targets.length) return res.status(200).json({
-    query, count: 0, results: [], repositories: [],
-    message: "No DSpace repositories are configured. Add public DSpace REST endpoints to DARE_DSPACE_REPOSITORIES."
-  });
-  const settled = await Promise.allSettled(targets.map(r => searchOne(r, query, 10)));
+  if (requestedId && !targets.length) throw new Error("Repository is not registered.");
+  if (!targets.length) return { query: normalized, count: 0, results: [], repositories: [],
+    message: "No DSpace repositories are configured. Add public DSpace REST endpoints to DARE_DSPACE_REPOSITORIES." };
+  const settled = await Promise.allSettled(targets.map(r => searchOne(r, normalized, 10)));
   const results = [];
   const sources = settled.map((result, index) => {
     const repository = targets[index];
@@ -79,9 +74,14 @@ export default async function handler(req, res) {
     }
     return { id: repository.id, name: repository.name, status: "unavailable", count: 0, error: String(result.reason?.message || "Repository unavailable") };
   });
-  return res.status(200).json({
-    query, count: results.length, results, repositories: sources,
+  return { query: normalized, count: results.length, results, repositories: sources,
     generatedAt: new Date().toISOString(),
-    notice: "DARE returns repository metadata and links to original records. Access, full text and reuse rights remain controlled by each institution."
-  });
+    notice: "DARE returns repository metadata and links to original records. Access, full text and reuse rights remain controlled by each institution." };
+}
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
+  if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
+  const query = clean(String(req.query.q || "")).slice(0, 180);
+  if (query.length < 2) return res.status(400).json({ error: "Enter at least two characters." });
+  return res.status(200).json(await searchDspaceRepositories(query, clean(String(req.query.repository || ""))));
 }

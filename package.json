@@ -1,0 +1,8 @@
+{
+  "name": "dare-digital-repository",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {"node": ">=20"},
+  "scripts": {"test": "node --test tests/*.test.js"}
+}

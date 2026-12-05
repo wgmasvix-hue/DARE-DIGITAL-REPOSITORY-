@@ -71,7 +71,7 @@ function zenodoRecords(payload) {
       authors: (m.creators || []).map(x => x.name).filter(Boolean),
       year: m.publication_date || "",
       doi: m.doi || "",
-      url: hit.links?.html || SOURCES[2].url,
+      url: hit.links?.html || hit.links?.self_html || (m.doi ? "https://doi.org/" + String(m.doi).replace("https://doi.org/", "").replace("http://doi.org/", "") : hit.links?.self || SOURCES[2].url),
       source: SOURCES[2].name,
       sourceUrl: SOURCES[2].url,
       type: m.resource_type?.title || "Research output",
@@ -120,15 +120,10 @@ function deduplicate(records) {
     return true;
   });
 }
-export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
-  const query = clean(String(req.query.q || "")).slice(0, 180);
-  if (query.length < 2) return res.status(400).json({ error: "Enter at least two characters." });
-  const q = encodeURIComponent(query);
+export async function searchRepositoryRecords(query) {
+  const normalized = clean(String(query || "")).slice(0, 180);
+  if (normalized.length < 2) throw new Error("Enter at least two characters.");
+  const q = encodeURIComponent(normalized);
   const requests = [
     json("https://api.openalex.org/works?search=" + q + "&per_page=10&sort=relevance_score:desc&select=id,doi,title,publication_year,type,authorships,primary_location,open_access,cited_by_count,abstract_inverted_index").then(openAlexRecords),
     json(SOURCES[1].base + "/api/discover/search/objects?dsoType=item&query=" + q + "&size=8&page=0").then(dspaceRecords),
@@ -147,9 +142,16 @@ export default async function handler(req, res) {
     return { id: source.id, name: source.name, status: "unavailable", returned: 0, error: String(result.reason?.message || "Source unavailable"), url: source.url };
   });
   const results = deduplicate(records);
-  return res.status(200).json({
-    query, count: results.length, results, providers,
-    generatedAt: new Date().toISOString(),
-    notice: "DARE displays source-attributed metadata. Full-text access, item licences and reuse rights are determined by each original record."
-  });
+  return { query: normalized, count: results.length, results, providers, generatedAt: new Date().toISOString(),
+    notice: "DARE displays source-attributed metadata. Full-text access, item licences and reuse rights are determined by each original record." };
+}
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
+  const query = clean(String(req.query.q || "")).slice(0, 180);
+  if (query.length < 2) return res.status(400).json({ error: "Enter at least two characters." });
+  return res.status(200).json(await searchRepositoryRecords(query));
 }
