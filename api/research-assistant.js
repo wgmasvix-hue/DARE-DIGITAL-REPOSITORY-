@@ -144,12 +144,12 @@ export default async function handler(req,res) {
   // The database constraint prevents concurrent requests bypassing the daily limit.
   let usage;
   try {
-    usage=await identity.sql\`INSERT INTO dare_ai_daily_usage(user_id,feature,usage_date,requests,tokens_used)
+    usage=await identity.sql`INSERT INTO dare_ai_daily_usage(user_id,feature,usage_date,requests,tokens_used)
       VALUES (\${identity.userId},'research_assistant',CURRENT_DATE,1,0)
       ON CONFLICT(user_id,feature,usage_date) DO UPDATE
       SET requests=dare_ai_daily_usage.requests+1,updated_at=now()
       WHERE dare_ai_daily_usage.requests<20
-      RETURNING requests\`;
+      RETURNING requests`;
   } catch { return reply(res,503,{error:"AI usage accounting is unavailable. Please retry later."}); }
   if(!usage.length) return reply(res,429,{error:"You have reached today's Research Assistant limit of 20 requests. Try again tomorrow."});
   const model=process.env.GROQ_MODEL || "openai/gpt-oss-20b";
@@ -167,12 +167,12 @@ export default async function handler(req,res) {
   if(!answer) return reply(res,502,{error:"The AI provider returned an empty answer."});
   try {
     const used=completion.usage||{};
-    await identity.sql\`UPDATE dare_ai_daily_usage SET
+    await identity.sql`UPDATE dare_ai_daily_usage SET
       tokens_used=tokens_used+\${Number(used.total_tokens||0)},
       input_tokens=input_tokens+\${Number(used.prompt_tokens||0)},
       output_tokens=output_tokens+\${Number(used.completion_tokens||0)},
       updated_at=now()
-      WHERE user_id=\${identity.userId} AND feature='research_assistant' AND usage_date=CURRENT_DATE\`;
+      WHERE user_id=\${identity.userId} AND feature='research_assistant' AND usage_date=CURRENT_DATE`;
   } catch { return reply(res,503,{error:"The AI response was generated but usage accounting could not be completed. Contact DARE support before retrying."}); }
   const citationCheck=validateCitationMarkers(answer,evidence);
   const finalAnswer=citationCheck.hasCitations ? citationCheck.answer :
