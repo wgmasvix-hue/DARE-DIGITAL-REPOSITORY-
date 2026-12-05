@@ -30,7 +30,7 @@ export function validateWorkspaceInput(kind,body={}){
   }
   return {error:"Unknown workspace resource."};
 }
-async function verify(req){
+export async function verify(req){
   const env=process.env;
   if(!env.DARE_APP_URL||!env.DSPACE_API_URL||!env.DATABASE_URL)throw Object.assign(new Error("Workspace authentication is not configured."),{status:503});
   const app=new URL(env.DARE_APP_URL);if(app.protocol!=="https:")throw Object.assign(new Error("Secure app origin is required."),{status:503});
