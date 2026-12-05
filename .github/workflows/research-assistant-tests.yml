@@ -6,11 +6,13 @@ on:
       - dare/persistent-workspaces-v1-20261205
       - dare/workspace-cloud-write-through-v1-20261205
       - dare/secure-ai-usage-v1-20261205
+      - dare/zimbabwe-institution-directory-v1-20261205
     paths:
       - "api/**"
       - "tests/**"
       - "package.json"
       - "workspace.html"
+      - "institutions.html"
       - "database/migrations/**"
       - ".github/workflows/research-assistant-tests.yml"
   pull_request:
