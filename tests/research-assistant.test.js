@@ -239,5 +239,7 @@ test("DARE homepage inline JavaScript parses successfully",()=>{
  assert.ok(html.includes('id="research-export-bibtex"'));
  assert.ok(html.includes('id="research-export-ris"'));
  assert.ok(html.includes("latestSources=sources"));
+ assert.ok(html.includes("isDiscoveryOnly?'Retrieved evidence':'Research synthesis'"));
+ assert.ok(html.includes("isDiscoveryOnly?'Source records ready. ':'Answer ready. '"));
  assert.doesNotThrow(()=>new Function(source));
 });
