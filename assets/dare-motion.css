@@ -1,0 +1,32 @@
+/* DARE Motion System — cinematic, original, accessible */
+:root{--dare-ease:cubic-bezier(.18,.72,.22,1);--dare-motion-gold:#e8b64e}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{overflow-x:hidden}
+.dare-progress{position:fixed;inset:0 auto auto 0;height:3px;width:0;z-index:9999;background:linear-gradient(90deg,#e8b64e,#58bd91,#75a8dc);box-shadow:0 0 16px #e8b64e66;pointer-events:none}
+.dare-reveal{opacity:1;transform:none}
+.dare-motion-ready .dare-reveal{opacity:0;transform:translate3d(0,22px,0);transition:opacity .72s var(--dare-ease),transform .72s var(--dare-ease);transition-delay:var(--dare-delay,0ms);will-change:opacity,transform}
+.dare-motion-ready .dare-reveal.is-visible{opacity:1;transform:translate3d(0,0,0);will-change:auto}
+.dare-motion-ready .dare-reveal.from-left{transform:translate3d(-26px,0,0)}
+.dare-motion-ready .dare-reveal.from-left.is-visible{transform:translate3d(0,0,0)}
+.dare-motion-ready .dare-reveal.from-right{transform:translate3d(26px,0,0)}
+.dare-motion-ready .dare-reveal.from-right.is-visible{transform:translate3d(0,0,0)}
+.dare-motion-ready body{animation:dare-page-in .55s var(--dare-ease) both}
+@keyframes dare-page-in{from{opacity:.72}to{opacity:1}}
+@keyframes dare-sheen{0%{transform:translateX(-130%) skewX(-18deg)}100%{transform:translateX(230%) skewX(-18deg)}}
+@keyframes dare-pulse{0%,100%{box-shadow:0 0 0 0 #e8b64e00}50%{box-shadow:0 0 0 7px #e8b64e12}}
+@keyframes dare-orbit{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.dare-motion-ready .hero h1,.dare-motion-ready .heading h1{animation:dare-title-in .85s .08s var(--dare-ease) both}
+@keyframes dare-title-in{from{opacity:0;transform:translateY(18px);letter-spacing:-.02em}to{opacity:1;transform:translateY(0)}}
+.dare-progressive{position:relative;isolation:isolate;overflow:hidden}
+.dare-progressive:after{content:"";position:absolute;z-index:2;inset:-20% auto -20% -45%;width:32%;background:linear-gradient(90deg,transparent,#fff2,transparent);transform:skewX(-18deg);opacity:0;pointer-events:none}
+.dare-progressive:hover:after{opacity:1;animation:dare-sheen .85s var(--dare-ease)}
+.dare-hover{transition:transform .38s var(--dare-ease),border-color .38s,box-shadow .38s}
+.dare-hover:hover{transform:translateY(-5px);border-color:#e8b64e88;box-shadow:0 18px 45px #0005}
+.dare-motion-ready .nav button.active{animation:dare-pulse 2.8s ease-in-out infinite}
+.dare-scroll-cue{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;color:#b7c2ce;font-size:10px;letter-spacing:.2em;text-transform:uppercase;opacity:.8}
+.dare-scroll-cue:after{content:"";width:34px;height:1px;background:var(--dare-motion-gold);animation:dare-cue 1.8s ease-in-out infinite}
+@keyframes dare-cue{0%,100%{transform:scaleX(.45);transform-origin:left}50%{transform:scaleX(1);transform-origin:left}}
+.dare-page-exit{opacity:.65;transform:translateY(5px);transition:opacity .16s,transform .16s}
+@media(hover:hover) and (pointer:fine){.dare-motion-ready header{background-position:center calc(48% + var(--dare-parallax,0px))}.dare-motion-ready .btn,.dare-motion-ready button{transition:transform .22s var(--dare-ease),filter .22s,border-color .22s}.dare-motion-ready .btn:hover{filter:brightness(1.08)}}
+@media(max-width:680px){.dare-motion-ready .dare-reveal{transform:translate3d(0,14px,0)}.dare-scroll-cue{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.dare-motion-ready body{animation:none}.dare-motion-ready .dare-reveal,.dare-motion-ready .dare-reveal.from-left,.dare-motion-ready .dare-reveal.from-right{opacity:1;transform:none;transition:none}.dare-progressive:hover:after{animation:none}.dare-motion-ready .nav button.active{animation:none}*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
