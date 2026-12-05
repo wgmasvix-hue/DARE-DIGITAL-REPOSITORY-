@@ -23,6 +23,8 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: pip install "psycopg[binary]>=3.2,<4"
+      - name: Validate ingestion normalisation
+        run: python -m unittest discover -s tests -p "test_openalex_africa_ingest.py" -v
       - name: Run resumable country-partitioned OpenAlex ingestion
         env:
           DATABASE_URL: ${{ secrets.DARE_INDEX_DATABASE_URL }}
