@@ -1,17 +1,17 @@
-name: Research Assistant tests
+name: Research Assistant and workspace tests
 on:
   push:
     branches:
       - dare/research-assistant-v1-20261204
+      - dare/persistent-workspaces-v1-20261205
     paths:
-      - "api/research-assistant.js"
+      - "api/**"
       - "tests/**"
       - "package.json"
-      - "index.html"
       - ".github/workflows/research-assistant-tests.yml"
   pull_request:
     paths:
-      - "api/research-assistant.js"
+      - "api/**"
       - "tests/**"
       - "package.json"
       - ".github/workflows/research-assistant-tests.yml"
@@ -20,10 +20,11 @@ permissions:
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: npm install --no-audit --no-fund --no-package-lock
       - run: npm test
