@@ -4,6 +4,7 @@ on:
     branches:
       - dare/research-assistant-v1-20261204
       - dare/persistent-workspaces-v1-20261205
+      - dare/literature-review-studio-v1-20261205
     paths:
       - "api/**"
       - "tests/**"
