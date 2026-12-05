@@ -40,8 +40,11 @@ export default async function handler(req,res) {
   try {
     const base=new URL(process.env.DSPACE_API_URL);
     if (base.protocol!=="https:" && process.env.NODE_ENV==="production") throw new Error("DSpace API must use HTTPS in production.");
+    if (base.username || base.password) throw new Error("Credentials are not allowed in the DSpace API URL.");
     const statusBase=base.href.endsWith("/")?base.href.slice(0,-1):base.href;
     const statusUrl=new URL(statusBase+"/api/authn/status");
+    const response=await fetch(statusUrl,{
+      method:"GET",
       headers:{Accept:"application/json",Authorization:"Bearer "+match[1]},
       signal:AbortSignal.timeout(8000)
     });
@@ -67,7 +70,7 @@ export default async function handler(req,res) {
     if (!userId) throw new Error("Profile provisioning failed.");
     await sql`INSERT INTO dare_user_profiles (user_id) VALUES (${userId}) ON CONFLICT (user_id) DO NOTHING`;
     return send(res,200,{authenticated:true,user:{id:userId,dspaceUuid:dspace.uuid,email:dspace.email,displayName:dspace.displayName},persistence:"database-ready"});
-  } catch (error) {
+  } catch {
     // Do not expose SQL, connection strings, or provider details to the client.
     return send(res,503,{error:"DARE could not load your workspace profile. Check database setup and migration 003."});
   }
