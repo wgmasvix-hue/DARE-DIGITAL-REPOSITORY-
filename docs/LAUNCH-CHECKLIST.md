@@ -13,6 +13,20 @@ This checklist separates what has been verified in Preview from what still requi
 - [x] Production feature flag is not enabled by this Preview configuration.
 - [x] Research Assistant unit tests and DSpace Compose validation pass in GitHub Actions.
 
+## Live Preview verification — 5 December 2026
+
+Latest verified Preview deployment: https://darelibrary-aln6dnzig-wgmasvix-hues-projects.vercel.app
+
+- Homepage: HTTP 200; Research Assistant composer and source-export controls present.
+- Federated search test for `food science Zimbabwe`: HTTP 200; 41 records returned across OpenAlex (10), AfricArXiv (8), Zenodo (8), DataCite (8) and Crossref (8).
+- Registered DSpace search test for `climate change`: HTTP 200; 10 records returned from the Preview AfricArXiv connector.
+- Repository registry: one enabled connector, AfricArXiv.
+- Research Assistant GET: HTTP 405 with `Allow: POST, OPTIONS`, as expected for the POST-only assistant endpoint.
+- Groq live completion has not been verified because `GROQ_API_KEY` is absent. The POST flow is covered by mocked automated tests; the live UI clearly labels the current response as discovery-only rather than an AI synthesis.
+- Latest GitHub Actions test workflow for the current feature branch passed.
+
+These counts are a point-in-time integration check, not a guarantee that upstream provider results remain constant.
+
 ## Owner actions needed for a live AI synthesis
 1. Add `GROQ_API_KEY` as a Vercel Preview secret for branch `dare/research-assistant-v1-20261204`. Never commit the key or paste it into chat.
 2. Test a non-sensitive research question in the protected Preview deployment.
