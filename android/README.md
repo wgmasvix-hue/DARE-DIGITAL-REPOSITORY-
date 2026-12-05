@@ -14,3 +14,5 @@ The initial release points at the verified DARE Vercel preview deployment. Befor
 - Browser-local draft data remains on this device; cloud sync requires the separately configured DARE authentication and database APIs.
 - Android requires the user to approve installation. The app cannot silently install itself.
 - This workflow creates a debug-signed APK for testing, not a Play Store release.
+
+Build pipeline: GitHub Actions installs Android platform-tools, compiles the APK, and uploads it as a downloadable workflow artifact.
