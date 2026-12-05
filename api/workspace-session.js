@@ -40,7 +40,7 @@ export default async function handler(req,res) {
   try {
     const base=new URL(process.env.DSPACE_API_URL);
     if (base.protocol!=="https:" && process.env.NODE_ENV==="production") throw new Error("DSpace API must use HTTPS in production.");
-    const response=await fetch(new URL("/api/authn/status",base),{
+    const statusUrl=new URL(base.pathname.replace(/\\/+$/,"")+"/api/authn/status",base.origin);\n    const response=await fetch(statusUrl,{
       headers:{Accept:"application/json",Authorization:"Bearer "+match[1]},
       signal:AbortSignal.timeout(8000)
     });
