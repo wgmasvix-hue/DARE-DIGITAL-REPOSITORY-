@@ -4,10 +4,12 @@ on:
     branches:
       - dare/research-assistant-v1-20261204
       - dare/persistent-workspaces-v1-20261205
+      - dare/workspace-cloud-write-through-v1-20261205
     paths:
       - "api/**"
       - "tests/**"
       - "package.json"
+      - "workspace.html"
       - ".github/workflows/research-assistant-tests.yml"
   pull_request:
     paths:
