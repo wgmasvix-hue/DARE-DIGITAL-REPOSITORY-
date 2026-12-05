@@ -10,6 +10,7 @@
 @media(max-width:950px){.shell{grid-template-columns:210px 1fr}.stats{grid-template-columns:repeat(2,1fr)}.two,.ai-layout{grid-template-columns:1fr}.three{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:680px){.shell{display:block}.side{display:none}.top{height:60px;padding:0 15px}.hamb{display:inline-flex}.mobilebrand{display:flex;align-items:center;gap:8px;font-weight:900;letter-spacing:.15em}.mobile-nav{display:flex;overflow:auto;gap:6px;padding:9px 12px;background:#0c131d;border-bottom:1px solid var(--line)}.mobile-nav button{white-space:nowrap;border:1px solid #2d3b4c;border-radius:20px;background:#141e2b;color:#cbd5df;padding:7px 11px;font-size:11px}.mobile-nav button.active{border-color:var(--gold);color:var(--gold)}.content{padding:24px 14px 55px}.heading{align-items:flex-start;flex-direction:column}.stats{gap:9px}.stat strong{font-size:25px}.three{grid-template-columns:1fr}.quick{grid-template-columns:repeat(2,1fr)}.topright .crumb{display:none}}
 </style>
+<link rel="stylesheet" href="/assets/dare-motion.css">
 </head>
 <body>
 <div class="shell">
@@ -168,4 +169,5 @@ $("copy-citation").addEventListener("click",async()=>{if(!lastCitation)return;aw
 $("save-citation").addEventListener("click",async()=>{if(!lastCitation)return;const title="Reference",body=lastCitation;try{const remote=await cloudCreate("notes",{title,body,note_type:"reading"});state.notes.unshift({id:remote?.id||crypto.randomUUID(),title,body,date:new Date().toLocaleDateString(),project:"",_remote:!!remote});save()}catch(err){reportSaveError(err)}});
 render();
 </script>
+<script src="/assets/dare-motion.js" defer></script>
 </body></html>
