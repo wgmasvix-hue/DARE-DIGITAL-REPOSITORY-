@@ -98,10 +98,11 @@ async function connectWorkspace(token){
  const session=await s.json().catch(()=>({}));if(!s.ok)throw Error(session.error||"Could not verify DSpace identity.");
  dspaceToken=token;
  const [projects,notes,tasks,resources]=await Promise.all(["projects","notes","tasks","resources"].map(type=>apiCall("/api/workspace?type="+type)));
- state.projects=(projects.items||[]).map(p=>({id:p.id,title:p.title,description:p.research_question||"",progress:p.status==="completed"?100:0,created:new Date(p.created_at).toLocaleDateString(),_remote:true}));
- state.notes=(notes.items||[]).map(n=>({id:n.id,title:n.title,body:n.body,date:new Date(n.created_at).toLocaleDateString(),project:"",_remote:true}));
- state.tasks=(tasks.items||[]).map(t=>({id:t.id,text:t.title,done:t.status==="done",_remote:true}));
- state.resources=(resources.items||[]).map(r=>({id:r.id,title:r.title,url:r.resource_url,authors:Array.isArray(r.authors)?r.authors.join(", "):"",year:r.publication_year||"",source:r.provider||"Scholarly source",_remote:true}));
+ const localDrafts={projects:state.projects.filter(x=>!x._remote),notes:state.notes.filter(x=>!x._remote),tasks:state.tasks.filter(x=>!x._remote),resources:state.resources.filter(x=>!x._remote)};
+ state.projects=(projects.items||[]).map(p=>({id:p.id,title:p.title,description:p.research_question||"",progress:p.status==="completed"?100:0,created:new Date(p.created_at).toLocaleDateString(),_remote:true})).concat(localDrafts.projects);
+ state.notes=(notes.items||[]).map(n=>({id:n.id,title:n.title,body:n.body,date:new Date(n.created_at).toLocaleDateString(),project:n.project_id||"",_remote:true})).concat(localDrafts.notes);
+ state.tasks=(tasks.items||[]).map(t=>({id:t.id,text:t.title,done:t.status==="done",_remote:true})).concat(localDrafts.tasks);
+ state.resources=(resources.items||[]).map(r=>({id:r.id,title:r.title,url:r.resource_url,authors:Array.isArray(r.authors)?r.authors.join(", "):"",year:r.publication_year||"",source:r.provider||"Scholarly source",_remote:true})).concat(localDrafts.resources);
  remoteReady=true;$("auth-state").textContent="CONNECTED";$("auth-state").style.color="var(--green)";$("login-status").textContent="Signed in · cloud workspace connected";$("login-password").value="";$("logout-button").hidden=false;$("login-submit").hidden=true;$("storage-footnote").textContent="Cloud workspace connected. Your DSpace identity is verified for each saved workspace request.";
  $("save-state").textContent="Cloud workspace connected";render();
 }
@@ -125,6 +126,8 @@ async function cloudUpdate(kind,id,payload){
 }
 async function cloudDelete(kind,id){
  if(!remoteReady||!id)return;
+ const collection={projects:state.projects,notes:state.notes,tasks:state.tasks,resources:state.resources}[kind]||[];
+ const item=collection.find(x=>x.id===id);if(!item?._remote)return;
  await apiCall("/api/workspace?type="+kind+"&id="+encodeURIComponent(id),{method:"DELETE"});
 }
 function reportSaveError(err){$("save-state").textContent="Cloud save failed";$("login-status").textContent="Your change was not confirmed in the cloud: "+err.message;}
