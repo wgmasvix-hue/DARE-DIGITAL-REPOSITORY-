@@ -31,3 +31,20 @@ test("workspace inline JavaScript parses",()=>{
  assert.equal(scripts.length,1);
  assert.doesNotThrow(()=>new vm.Script(scripts[0]));
 });
+
+test("authenticated workspace writes projects, notes, tasks and resources to cloud APIs",()=>{
+ assert.match(html,/async function cloudCreate/);
+ assert.match(html,/async function cloudUpdate/);
+ assert.match(html,/async function cloudDelete/);
+ assert.match(html,/apiCall\("\/api\/workspace\?type=/);
+ assert.match(html,/method:"POST"/);
+ assert.match(html,/method:"PATCH"/);
+ assert.match(html,/method:"DELETE"/);
+});
+test("cloud sign-in preserves unsynced local drafts rather than overwriting them",()=>{
+ assert.match(html,/const localDrafts=\{projects:state\.projects\.filter\(x=>!x\._remote\)/);
+ assert.match(html,/concat\(localDrafts\.projects\)/);
+ assert.match(html,/concat\(localDrafts\.notes\)/);
+ assert.match(html,/concat\(localDrafts\.tasks\)/);
+ assert.match(html,/concat\(localDrafts\.resources\)/);
+});
