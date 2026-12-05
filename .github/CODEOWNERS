@@ -1,0 +1,12 @@
+# DARE project owner approval is required for all repository changes.
+* @wgmasvix-hue
+
+# Security, deployment, data governance and legal policy always require owner review.
+/.github/ @wgmasvix-hue
+/deploy/ @wgmasvix-hue
+/database/ @wgmasvix-hue
+/api/ @wgmasvix-hue
+/docs/ @wgmasvix-hue
+/CONTRIBUTING.md @wgmasvix-hue
+/GOVERNANCE.md @wgmasvix-hue
+/IP-AND-CONTRIBUTOR-AGREEMENT.md @wgmasvix-hue
