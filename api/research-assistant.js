@@ -84,8 +84,8 @@ export function resolveAppOrigins(env=process.env) {
   const production=new URL(env.DARE_APP_URL);
   if(production.protocol!=="https:") throw new Error("DARE_APP_URL must use HTTPS.");
   const productionOrigin=production.origin;
-  // Vercel preview deployments have unique hostnames. Use the current preview
-  // hostname for same-deployment API retrieval while allowing the canonical app.
+  // Vercel preview deployments have unique hostnames. Allow the current preview
+  // origin as well as the canonical application origin.
   if(env.VERCEL_ENV==="preview" && env.VERCEL_URL) {
     const previewOrigin=new URL("https://"+env.VERCEL_URL).origin;
     return {base:previewOrigin,allowed:new Set([productionOrigin,previewOrigin])};
